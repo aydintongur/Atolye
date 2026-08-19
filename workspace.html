@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atölye — İş Takip Çalışma Alanı</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atölye">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+<style>
+  :root{
+    --bg:#14110f;--bg-raised:#1d1916;--bg-card:#242019;--bg-hover:#2c2720;
+    --ink:#f2ede3;--ink-soft:#b8b0a2;--ink-faint:#7e776b;
+    --line:#332e26;--line-soft:#28241d;
+    --accent:#c9a35e;--accent-soft:#8a7340;--danger:#c0664f;
+    --radius:14px;--radius-sm:9px;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.32);
+    --serif:'Cormorant Garamond',Georgia,serif;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;display:flex;overflow:hidden;}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  input,textarea,select{font-family:inherit;color:inherit;}
+  ::selection{background:rgba(201,163,94,.28);}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:#332e26;border-radius:6px;border:2px solid var(--bg);}
+  ::-webkit-scrollbar-thumb:hover{background:#433c31;}
+
+  /* Login */
+  .login-overlay{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:500;flex-direction:column;gap:0;}
+  .login-box{width:100%;max-width:380px;padding:0 24px;text-align:center;}
+  .login-mark{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#c9a35e,#8a7340);display:flex;align-items:center;justify-content:center;color:#1a160f;font-family:var(--serif);font-weight:700;font-size:34px;margin:0 auto 20px;}
+  .login-title{font-family:var(--serif);font-size:38px;font-weight:600;margin-bottom:10px;}
+  .login-slogan{font-family:var(--serif);font-size:17px;color:var(--ink-soft);font-style:italic;margin-bottom:6px;line-height:1.5;letter-spacing:.2px;}
+  .login-sub{color:var(--ink-faint);font-size:11.5px;margin-bottom:32px;line-height:1.6;}
+  .login-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:13px 20px;border-radius:var(--radius-sm);background:var(--accent);color:#1a160f;font-size:15px;font-weight:600;transition:opacity .14s;margin-bottom:12px;}
+  .login-google:hover{opacity:.88;}
+  .login-google svg{width:20px;height:20px;flex-shrink:0;}
+  .login-divider{display:flex;align-items:center;gap:12px;color:var(--ink-faint);font-size:12px;margin:16px 0;}
+  .login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--line);}
+  .login-field{margin-bottom:10px;text-align:left;}
+  .login-field input{width:100%;padding:11px 13px;background:var(--bg-raised);border:1px solid var(--line);border-radius:var(--radius-sm);font-size:14px;outline:none;transition:border-color .14s;color:var(--ink);}
+  .login-field input:focus{border-color:var(--accent-soft);}
+  .login-field input::placeholder{color:var(--ink-faint);}
+  .login-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px;}
+  .login-btn{padding:11px;border-radius:var(--radius-sm);font-size:13.5px;font-weight:600;transition:background .14s,opacity .14s;}
+  .login-btn-ghost{background:var(--bg-raised);border:1px solid var(--line);color:var(--ink-soft);}
+  .login-btn-ghost:hover{color:var(--ink);border-color:var(--line);}
+  .login-btn-primary{background:var(--bg-raised);border:1px solid var(--accent-soft);color:var(--accent);}
+  .login-btn-primary:hover{opacity:.88;}
+  .login-err{font-size:12.5px;color:var(--danger);margin-top:10px;min-height:18px;}
+  .login-remember{display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;width:fit-content;}
+  .login-remember input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;}
+  .login-remember span{font-size:12.5px;color:var(--ink-faint);}
+  .login-spinner{display:none;width:22px;height:22px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .login-overlay.loading .login-spinner{display:block;}
+  .login-overlay.loading .login-google,.login-overlay.loading .login-actions{opacity:.4;pointer-events:none;}
+  .login-local{margin-top:18px;width:100%;padding:10px;border-radius:var(--radius-sm);font-size:13px;color:var(--ink-faint);border:1px solid var(--line);background:none;transition:color .14s,border-color .14s;}
+  .login-local:hover{color:var(--ink-soft);border-color:var(--line);}
+  .connect-cloud{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border-radius:var(--radius-sm);color:var(--ink-soft);font-size:12.5px;border:1px solid var(--line);background:none;transition:color .14s,border-color .14s;margin-bottom:6px;cursor:pointer;}
+  .connect-cloud:hover{color:var(--ink);border-color:var(--accent-soft);}
+
+  /* Sidebar */
+  .sidebar{width:248px;flex-shrink:0;background:var(--bg-raised);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:22px 14px;overflow-y:auto;}
+  .sidebar-toggle{display:none;}
+  @media(max-width:900px){
+    .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:500;box-shadow:4px 0 24px rgba(0,0,0,.5);}
+  }
+  .topbar-menu-btn{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:7px;background:none;border:1px solid var(--line);color:var(--ink-soft);font-size:18px;cursor:pointer;flex-shrink:0;transition:background .14s,color .14s;}
+  .topbar-menu-btn:hover{background:var(--bg-card);color:var(--ink);}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 20px;}
+  .brand-mark{width:34px;height:34px;border-radius:9px;flex-shrink:0;background:linear-gradient(135deg,#c9a35e,#8a7340);display:flex;align-items:center;justify-content:center;color:#1a160f;font-family:var(--serif);font-weight:700;font-size:21px;}
+  .brand-name{font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:.3px;line-height:1;}
+  .brand-sub{font-size:11px;color:var(--ink-faint);letter-spacing:1.5px;text-transform:uppercase;margin-top:3px;}
+  .nav-label{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-faint);padding:14px 10px 8px;font-weight:600;}
+  .nav-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:9px 10px;border-radius:var(--radius-sm);color:var(--ink-soft);font-size:14px;transition:background .14s,color .14s;margin-bottom:1px;}
+  .nav-item:hover{background:var(--bg-hover);color:var(--ink);}
+  .nav-item.active{background:var(--bg-card);color:var(--ink);}
+  .nav-item .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .nav-item .ico{width:18px;text-align:center;font-size:15px;opacity:.85;}
+  .nav-item .count{margin-left:auto;font-size:11px;color:var(--ink-faint);background:var(--bg);padding:1px 7px;border-radius:20px;min-width:20px;text-align:center;}
+  .nav-item.active .count{background:var(--bg-raised);}
+  .nav-item-wrap{position:relative;display:flex;align-items:center;}
+  .nav-item-wrap .nav-item{flex:1;}
+  .nav-del{position:absolute;right:4px;width:20px;height:20px;border-radius:4px;font-size:10px;color:var(--ink-faint);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .12s,background .12s,color .12s;flex-shrink:0;}
+  .nav-item-wrap:hover .nav-del{opacity:1;}
+  .nav-del:hover{background:rgba(192,102,79,.18);color:var(--danger);}
+  .sidebar-foot{margin-top:auto;padding:14px 8px 4px;border-top:1px solid var(--line-soft);}
+  .add-biz{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border-radius:var(--radius-sm);color:var(--ink-faint);font-size:13px;border:1px dashed var(--line);transition:color .14s,border-color .14s;margin-top:8px;}
+  .add-biz:hover{color:var(--accent);border-color:var(--accent-soft);}
+  .user-chip{display:flex;align-items:center;gap:9px;padding:8px 8px;border-radius:var(--radius-sm);}
+  .user-avatar{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#1a160f;background:var(--accent);}
+  .user-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;}
+  .user-info{flex:1;min-width:0;}
+  .user-name{font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .user-email{font-size:11px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .user-logout{width:26px;height:26px;border-radius:6px;color:var(--ink-faint);display:flex;align-items:center;justify-content:center;font-size:14px;transition:background .12s,color .12s;flex-shrink:0;}
+  .user-logout:hover{background:var(--bg-hover);color:var(--danger);}
+  .sync-indicator{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-faint);padding:3px 8px;}
+  .sync-dot{width:6px;height:6px;border-radius:50%;background:var(--ink-faint);flex-shrink:0;transition:background .3s;}
+  .sync-dot.syncing{background:var(--accent);animation:pulse .8s ease-in-out infinite;}
+  .sync-dot.synced{background:#6fa86f;}
+  .sync-dot.error{background:var(--danger);}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .topbar{padding:24px 34px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-shrink:0;}
+  .page-eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:5px;}
+  .page-title{font-family:var(--serif);font-size:40px;font-weight:600;line-height:1.05;letter-spacing:.3px;}
+  .page-title.editable{cursor:pointer;transition:color .14s;}
+  .page-title.editable:hover{color:var(--accent);}
+  .page-title-input{font-family:var(--serif);font-size:40px;font-weight:600;background:transparent;border:none;border-bottom:2px solid var(--accent);color:var(--ink);outline:none;width:100%;line-height:1.05;}
+  .biz-edit-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;color:var(--ink-faint);border:1px solid var(--line);background:none;margin-top:6px;transition:color .14s,border-color .14s;white-space:nowrap;}
+  .biz-edit-btn:hover{color:var(--ink);border-color:var(--accent-soft);}
+  .card-text.editing{display:none;}
+  .card-edit-input{width:100%;background:var(--bg);border:1px solid var(--accent-soft);border-radius:6px;padding:6px 8px;font-size:14px;color:var(--ink);outline:none;resize:none;font-family:var(--sans);line-height:1.5;margin-bottom:4px;}
+  .prio.clickable{cursor:pointer;transition:opacity .12s;}
+  .prio.clickable:hover{opacity:.75;}
+  .page-sub{color:var(--ink-soft);font-size:14px;margin-top:6px;}
+  .tabs{display:flex;gap:2px;padding:22px 34px 0;flex-shrink:0;border-bottom:1px solid var(--line);}
+  .tab{padding:10px 18px 13px;font-size:14px;color:var(--ink-faint);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .14s;display:flex;align-items:center;gap:7px;}
+  .tab:hover{color:var(--ink-soft);}
+  .tab.active{color:var(--ink);border-bottom-color:var(--accent);}
+  .content{flex:1;overflow-y:auto;padding:26px 34px 40px;}
+
+  /* Board */
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start;}
+  .col-head{display:flex;align-items:center;gap:9px;margin-bottom:13px;padding:0 2px;}
+  .col-title{font-size:13px;font-weight:600;letter-spacing:.4px;color:var(--ink-soft);text-transform:uppercase;}
+  .col-count{font-size:11px;color:var(--ink-faint);background:var(--bg-raised);padding:1px 8px;border-radius:20px;}
+  .col-bar{height:3px;border-radius:3px;flex:1;margin-left:4px;opacity:.5;}
+  .card{background:var(--bg-card);border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:13px 14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:border-color .14s;position:relative;}
+  .card:hover{border-color:var(--line);}
+  .card.done .card-text{color:var(--ink-faint);text-decoration:line-through;}
+  .card-text{font-size:14px;line-height:1.5;padding-right:6px;word-break:break-word;}
+  .card-meta{display:flex;align-items:center;gap:8px;margin-top:11px;}
+  .prio{font-size:10.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:2px 8px;border-radius:5px;}
+  .prio.high{background:rgba(192,102,79,.16);color:#e09078;}
+  .prio.mid{background:rgba(201,163,94,.15);color:var(--accent);}
+  .prio.low{background:rgba(126,119,107,.16);color:var(--ink-soft);}
+  .card-actions{margin-left:auto;display:flex;gap:3px;opacity:0;transition:opacity .14s;}
+  .card:hover .card-actions{opacity:1;}
+  .card-actions button{width:26px;height:26px;border-radius:6px;color:var(--ink-faint);display:flex;align-items:center;justify-content:center;font-size:14px;transition:background .12s,color .12s;}
+  .card-actions button:hover{background:var(--bg-hover);color:var(--ink);}
+  .add-card{width:100%;text-align:left;padding:11px 14px;border-radius:var(--radius-sm);color:var(--ink-faint);font-size:13.5px;border:1px dashed var(--line);transition:color .14s,border-color .14s;display:flex;align-items:center;gap:8px;}
+  .add-card:hover{color:var(--accent);border-color:var(--accent-soft);}
+  .col-empty{font-size:13px;color:var(--ink-faint);padding:6px 2px 12px;font-style:italic;}
+  .task-input-row{display:flex;gap:9px;align-items:center;margin-top:4px;}
+  .task-input-row input{flex:1;padding:11px 13px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);font-size:14px;outline:none;}
+  .task-input-row input:focus{border-color:var(--accent-soft);}
+  .task-input-row select{padding:11px 10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);font-size:13px;outline:none;}
+
+  /* Notes */
+  .notes-wrap{max-width:880px;margin:0 auto;}
+  .notes-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .notes-saved{font-size:12.5px;color:var(--ink-faint);display:flex;align-items:center;gap:6px;}
+  .notes-saved .pip{width:7px;height:7px;border-radius:50%;background:#6fa86f;}
+  .notes-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius-sm) var(--radius-sm) 0 0;padding:7px 10px;}
+  .tb-btn{min-width:28px;height:28px;padding:0 5px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-soft);transition:background .12s,color .12s;flex-shrink:0;}
+  .tb-btn:hover{background:var(--bg-hover);color:var(--ink);}
+  .tb-btn.active{background:rgba(201,163,94,.2);color:var(--accent);}
+  .tb-sep{width:1px;height:20px;background:var(--line);margin:0 4px;flex-shrink:0;align-self:center;}
+  .tb-select{height:28px;padding:0 7px;background:var(--bg);border:1px solid var(--line);border-radius:5px;font-size:12.5px;font-family:var(--sans);color:var(--ink-soft);outline:none;cursor:pointer;max-width:120px;}
+  .tb-select:focus{border-color:var(--accent-soft);}
+  .tb-color-btn{display:flex;align-items:center;justify-content:center;min-width:32px;height:28px;padding:0 5px;border-radius:5px;cursor:pointer;color:var(--ink-soft);transition:background .12s;position:relative;}
+  .tb-color-btn:hover{background:var(--bg-hover);}
+  .tb-color-btn input[type="color"]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:none;}
+  .notes-editor{width:100%;min-height:480px;background:var(--bg-raised);border:1px solid var(--line);border-top:none;border-radius:0 0 var(--radius) var(--radius);padding:22px 26px;font-size:15px;line-height:1.8;color:var(--ink);outline:none;transition:border-color .14s;font-family:var(--sans);overflow-y:auto;word-break:break-word;}
+  .notes-editor:focus{border-color:var(--accent-soft);}
+  .notes-editor[data-ph="1"]::before{content:attr(data-placeholder);color:var(--ink-faint);pointer-events:none;display:block;height:0;}
+  .notes-editor h1{font-family:var(--serif);font-size:30px;font-weight:600;line-height:1.2;margin:14px 0 6px;}
+  .notes-editor h2{font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.3;margin:11px 0 5px;}
+  .notes-editor h3{font-family:var(--serif);font-size:18px;font-weight:600;line-height:1.4;margin:9px 0 4px;}
+  .notes-editor ul,.notes-editor ol{padding-left:26px;margin:5px 0;}
+  .notes-editor li{margin-bottom:2px;}
+  .notes-editor blockquote{border-left:3px solid var(--accent-soft);margin:8px 0;padding:4px 14px;color:var(--ink-soft);font-style:italic;}
+
+  /* Files */
+  .files-wrap{max-width:820px;margin:0 auto;}
+  .files-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:14px;}
+  .files-title{font-family:var(--serif);font-size:21px;font-weight:600;}
+  .dropzone{border:1.5px dashed var(--line);border-radius:var(--radius);padding:38px 24px;text-align:center;transition:border-color .15s,background .15s;cursor:pointer;margin-bottom:22px;background:var(--bg-raised);}
+  .dropzone:hover,.dropzone.drag{border-color:var(--accent-soft);background:var(--bg-card);}
+  .dropzone .dz-ico{font-size:30px;color:var(--accent);margin-bottom:10px;}
+  .dropzone .dz-main{font-size:15px;color:var(--ink);margin-bottom:4px;}
+  .dropzone .dz-sub{font-size:12.5px;color:var(--ink-faint);}
+  .file-list{display:flex;flex-direction:column;gap:9px;}
+  .file-item{display:flex;align-items:center;gap:13px;background:var(--bg-raised);border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:12px 15px;transition:border-color .14s;}
+  .file-item:hover{border-color:var(--line);}
+  .file-ico{width:38px;height:38px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(201,163,94,.14);color:var(--accent);overflow:hidden;}
+  .file-ico img{width:100%;height:100%;object-fit:cover;}
+  .file-info{flex:1;min-width:0;}
+  .file-name{font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .file-sub{font-size:12px;color:var(--ink-faint);margin-top:1px;}
+  .file-acts{display:flex;gap:4px;flex-shrink:0;}
+  .file-acts button{width:30px;height:30px;border-radius:7px;color:var(--ink-faint);display:flex;align-items:center;justify-content:center;font-size:15px;transition:background .12s,color .12s;}
+  .file-acts button:hover{background:var(--bg-hover);color:var(--ink);}
+  .file-acts button.del:hover{color:var(--danger);}
+  .files-empty{text-align:center;color:var(--ink-faint);font-size:13.5px;font-style:italic;padding:14px 0;}
+  .storage-note{font-size:12px;color:var(--ink-faint);margin-top:18px;text-align:center;line-height:1.5;}
+
+  /* Dashboard */
+  .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:28px;}
+  .stat{background:var(--bg-raised);border:1px solid var(--line-soft);border-radius:var(--radius);padding:20px 22px;}
+  .stat-label{font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);font-weight:600;}
+  .stat-num{font-family:var(--serif);font-size:42px;font-weight:600;line-height:1.1;margin-top:6px;}
+  .stat-foot{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+  .biz-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+  .biz-row{background:var(--bg-raised);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px 20px;transition:border-color .14s,transform .12s;text-align:left;width:100%;}
+  .biz-row:hover{border-color:var(--line);transform:translateY(-2px);}
+  .biz-row-head{display:flex;align-items:center;gap:11px;margin-bottom:14px;}
+  .biz-chip{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+  .biz-row-name{font-family:var(--serif);font-size:20px;font-weight:600;}
+  .biz-row-tag{font-size:11.5px;color:var(--ink-faint);letter-spacing:.5px;}
+  .progress{height:6px;border-radius:4px;background:var(--bg);overflow:hidden;margin:12px 0 9px;}
+  .progress-fill{height:100%;border-radius:4px;transition:width .4s ease;}
+  .biz-row-stats{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-soft);}
+  .section-head{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin:0 2px 14px;}
+  .upcoming-section{margin-bottom:28px;}
+  .upcoming-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;}
+  .upcoming-item{display:flex;align-items:center;gap:12px;background:var(--bg-raised);border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:11px 14px;cursor:pointer;transition:border-color .14s;}
+  .upcoming-item:hover{border-color:var(--line);}
+  .upcoming-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .upcoming-info{flex:1;min-width:0;}
+  .upcoming-title{font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .upcoming-meta{font-size:11.5px;color:var(--ink-faint);margin-top:2px;}
+  .dash-lower{display:grid;grid-template-columns:1fr 220px;gap:20px;align-items:start;margin-bottom:28px;}
+  .dash-mini-cal{background:var(--bg-raised);border:1px solid var(--line-soft);border-radius:var(--radius);padding:14px 10px 10px;}
+  .dash-mini-cal-head{font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-faint);font-weight:600;padding:0 6px 10px;}
+
+  /* Planner */
+  .planner-wrap{max-width:860px;margin:0 auto;}
+  .planner-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+  .planner-title{font-family:var(--serif);font-size:21px;font-weight:600;}
+  .add-event-btn{display:flex;align-items:center;gap:7px;padding:9px 16px;border-radius:var(--radius-sm);background:var(--accent);color:#1a160f;font-size:13.5px;font-weight:600;transition:opacity .14s;}
+  .add-event-btn:hover{opacity:.88;}
+  .event-list{display:flex;flex-direction:column;gap:8px;}
+  .event-item{display:flex;align-items:flex-start;gap:14px;background:var(--bg-raised);border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:13px 15px;transition:border-color .14s;}
+  .event-item:hover{border-color:var(--line);}
+  .event-date-block{flex-shrink:0;text-align:center;background:var(--bg-card);border-radius:8px;padding:7px 11px;min-width:52px;}
+  .event-day{font-family:var(--serif);font-size:22px;font-weight:700;line-height:1;}
+  .event-month{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin-top:2px;}
+  .event-info{flex:1;}
+  .event-title{font-size:14.5px;font-weight:500;color:var(--ink);}
+  .event-time{font-size:12px;color:var(--ink-faint);margin-top:3px;}
+  .event-biz-tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;margin-top:4px;color:var(--ink-soft);}
+  .event-biz-tag .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .event-actions{display:flex;gap:3px;flex-shrink:0;opacity:0;transition:opacity .14s;}
+  .event-item:hover .event-actions{opacity:1;}
+  .event-actions button{width:28px;height:28px;border-radius:6px;color:var(--ink-faint);display:flex;align-items:center;justify-content:center;font-size:14px;transition:background .12s,color .12s;}
+  .event-actions button:hover{background:var(--bg-hover);color:var(--ink);}
+  .event-actions button.del:hover{color:var(--danger);}
+  .event-actions button.done-btn:hover{color:#6fa86f;}
+  .event-item.done{opacity:.45;}
+  .event-item.done .event-title{text-decoration:line-through;color:var(--ink-faint);}
+  .event-item.done .event-actions button.done-btn{color:#6fa86f;opacity:1;}
+  .event-item.done .event-actions{opacity:1;}
+  .no-events{color:var(--ink-faint);font-size:13.5px;font-style:italic;padding:8px 0;}
+
+  /* Calendar */
+  .cal-wrap{max-width:920px;margin:0 auto;}
+  .cal-nav{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+  .cal-nav-btn{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink-soft);transition:background .12s,color .12s;}
+  .cal-nav-btn:hover{background:var(--bg-card);color:var(--ink);}
+  .cal-month-label{font-family:var(--serif);font-size:26px;font-weight:600;flex:1;}
+  .cal-today-btn{padding:7px 13px;border-radius:var(--radius-sm);font-size:13px;color:var(--ink-soft);border:1px solid var(--line);transition:background .12s,color .12s;}
+  .cal-today-btn:hover{background:var(--bg-card);color:var(--ink);}
+  .cal-add-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);background:var(--accent);color:#1a160f;font-size:13px;font-weight:600;transition:opacity .14s;}
+  .cal-add-btn:hover{opacity:.88;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:16px;}
+  .cal-day-name{text-align:center;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-faint);font-weight:600;padding:6px 0 10px;}
+  .cal-cell{background:var(--bg-raised);border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:7px 8px;min-height:88px;cursor:pointer;transition:border-color .14s;}
+  .cal-cell:hover{border-color:var(--line);}
+  .cal-cell.other-month{opacity:.3;}
+  .cal-cell.today{border-color:var(--accent-soft);}
+  .cal-cell.today .cal-num{color:var(--accent);font-weight:700;}
+  .cal-cell.sel{background:var(--bg-card);border-color:var(--accent);}
+  .cal-num{font-size:12.5px;font-weight:500;margin-bottom:4px;color:var(--ink-soft);}
+  .cal-pill{font-size:10px;padding:2px 5px;border-radius:3px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1a160f;font-weight:500;}
+  .cal-more{font-size:10px;color:var(--ink-faint);margin-top:1px;}
+  .cal-detail{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;}
+  .cal-detail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .cal-detail-date{font-family:var(--serif);font-size:21px;font-weight:600;}
+
+  /* Mini Calendar */
+  .mc-wrap{padding:4px 6px 10px;}
+  .mc-nav{display:flex;align-items:center;gap:4px;margin-bottom:8px;}
+  .mc-nav-btn{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-faint);transition:background .12s,color .12s;flex-shrink:0;}
+  .mc-nav-btn:hover{background:var(--bg-hover);color:var(--ink);}
+  .mc-label{flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--ink-soft);letter-spacing:.3px;}
+  .mc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;}
+  .mc-day-name{text-align:center;font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);padding:0 0 5px;font-weight:600;}
+  .mc-cell{display:flex;flex-direction:column;align-items:center;padding:2px 1px;border-radius:5px;cursor:pointer;transition:background .1s;position:relative;}
+  .mc-cell:hover{background:var(--bg-hover);}
+  .mc-cell.mc-other{opacity:.28;cursor:default;pointer-events:none;}
+  .mc-cell.mc-today .mc-num{color:var(--accent);font-weight:700;}
+  .mc-cell.mc-sel{background:var(--bg-card);}
+  .mc-num{font-size:11px;line-height:1.6;color:var(--ink-soft);}
+  .mc-dots{display:flex;gap:2px;justify-content:center;margin-top:1px;min-height:5px;}
+  .mc-dot{width:4px;height:4px;border-radius:50%;flex-shrink:0;}
+  .mc-tooltip{position:fixed;z-index:400;background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;box-shadow:var(--shadow);pointer-events:none;min-width:170px;max-width:240px;}
+  .mc-tip-date{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin-bottom:8px;}
+  .mc-tip-event{display:flex;align-items:flex-start;gap:7px;margin-bottom:6px;}
+  .mc-tip-event:last-child{margin-bottom:0;}
+  .mc-tip-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+  .mc-tip-title{font-size:12.5px;color:var(--ink);line-height:1.3;}
+  .mc-tip-time{font-size:11px;color:var(--ink-faint);margin-top:1px;}
+
+  /* Reminders */
+  .reminder-banner{position:fixed;bottom:20px;right:24px;z-index:300;background:var(--bg-card);border:1px solid var(--accent-soft);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);max-width:300px;animation:slideUp .25s ease;}
+  @keyframes slideUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+  .reminder-banner-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;}
+  .reminder-banner-title{font-size:13px;font-weight:600;color:var(--accent);}
+  .reminder-banner-close{width:20px;height:20px;display:flex;align-items:center;justify-content:center;color:var(--ink-faint);font-size:14px;border-radius:4px;transition:background .1s;}
+  .reminder-banner-close:hover{background:var(--bg-hover);color:var(--ink);}
+  .reminder-banner-body{font-size:13px;color:var(--ink);margin-bottom:3px;}
+  .reminder-banner-meta{font-size:11.5px;color:var(--ink-faint);}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(10,8,6,.66);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px;overflow:hidden;}
+  .overlay.show{display:flex;}
+  .modal{background:var(--bg-raised);border:1px solid var(--line);border-radius:var(--radius);padding:26px;width:100%;max-width:440px;box-sizing:border-box;overflow-x:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:min(calc(100vh - 60px),85svh);}
+  .modal-scroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;-webkit-overflow-scrolling:touch;}
+  .modal h3{font-family:var(--serif);font-size:26px;font-weight:600;margin-bottom:4px;}
+  .modal p.hint{font-size:13px;color:var(--ink-soft);margin-bottom:20px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin-bottom:7px;}
+  .field input,.field select{width:100%;max-width:100%;box-sizing:border-box;padding:11px 13px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);font-size:14.5px;outline:none;transition:border-color .14s;}
+  .field input:focus,.field select:focus{border-color:var(--accent-soft);}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .swatches{display:flex;gap:9px;flex-wrap:wrap;}
+  .swatch{width:34px;height:34px;border-radius:8px;border:2px solid transparent;transition:transform .1s;}
+  .swatch:hover{transform:scale(1.1);}
+  .swatch.sel{border-color:var(--ink);}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;}
+  .btn{padding:10px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;transition:background .14s,opacity .14s;}
+  .btn-ghost{color:var(--ink-soft);}
+  .btn-ghost:hover{background:var(--bg-hover);color:var(--ink);}
+  .btn-primary{background:var(--accent);color:#1a160f;font-weight:600;}
+  .btn-primary:hover{opacity:.9;}
+  .btn-danger{background:rgba(192,102,79,.15);color:var(--danger);font-weight:600;}
+  .btn-danger:hover{background:rgba(192,102,79,.26);}
+
+  /* AI Panel */
+  .ai-fab{position:fixed;bottom:24px;right:24px;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#c9a35e,#8a7340);border:none;color:#1a160f;font-size:20px;cursor:pointer;z-index:300;box-shadow:0 4px 20px rgba(0,0,0,.45);transition:transform .18s,box-shadow .18s;display:none;align-items:center;justify-content:center;}
+  .ai-fab.visible{display:flex;}
+  .ai-fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(0,0,0,.55);}
+  .ai-panel{position:fixed;right:0;top:0;bottom:0;width:340px;background:var(--bg-raised);border-left:1px solid var(--line);z-index:350;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);box-shadow:-6px 0 32px rgba(0,0,0,.35);}
+  .ai-panel.open{transform:translateX(0);}
+  @media(max-width:600px){.ai-panel{width:100%;}}
+  .ai-panel-head{padding:18px 16px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+  .ai-panel-title{display:flex;align-items:center;gap:9px;}
+  .ai-spark{font-size:18px;color:var(--accent);}
+  .ai-close-btn{width:28px;height:28px;border-radius:6px;background:none;border:none;color:var(--ink-faint);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .14s,color .14s;}
+  .ai-close-btn:hover{background:var(--bg-hover);color:var(--ink);}
+  .ai-chips{padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0;border-bottom:1px solid var(--line-soft);}
+  .ai-chip{font-size:12px;padding:5px 11px;border-radius:20px;border:1px solid var(--line);background:var(--bg-card);color:var(--ink-soft);cursor:pointer;transition:background .14s,color .14s,border-color .14s;white-space:nowrap;}
+  .ai-chip:hover{background:var(--bg-hover);color:var(--ink);border-color:var(--accent-soft);}
+  .ai-messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0;-webkit-overflow-scrolling:touch;}
+  .ai-msg{font-size:13.5px;line-height:1.65;max-width:100%;}
+  .ai-msg.user{align-self:flex-end;background:var(--bg-card);border:1px solid var(--line);border-radius:14px 14px 4px 14px;padding:9px 13px;color:var(--ink);max-width:88%;word-break:break-word;}
+  .ai-msg.ai{align-self:flex-start;color:var(--ink-soft);width:100%;}
+  .ai-msg.ai strong{color:var(--ink);}
+  .ai-msg.ai ul{margin:6px 0 6px 16px;padding:0;}
+  .ai-msg.ai li{margin-bottom:3px;}
+  .ai-msg.loading{align-self:flex-start;color:var(--ink-faint);font-style:italic;}
+  .ai-task-btn{margin-top:10px;display:flex;align-items:center;gap:6px;font-size:12.5px;padding:6px 14px;border-radius:7px;background:rgba(201,163,94,.15);border:1px solid var(--accent-soft);color:var(--accent);cursor:pointer;transition:background .14s;}
+  .ai-task-btn:hover{background:rgba(201,163,94,.28);}
+  .ai-input-area{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:flex-end;flex-shrink:0;}
+  .ai-input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;color:var(--ink);resize:none;outline:none;font-family:inherit;line-height:1.5;max-height:120px;overflow-y:auto;transition:border-color .14s;}
+  .ai-input:focus{border-color:var(--accent-soft);}
+  .ai-send{width:36px;height:36px;border-radius:8px;background:var(--accent);border:none;color:#1a160f;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .14s;flex-shrink:0;}
+  .ai-send:hover{opacity:.85;}
+  .ai-send:disabled{opacity:.35;cursor:default;}
+  .ai-mic{width:36px;height:36px;border-radius:8px;background:var(--bg-card);border:1px solid var(--line);color:var(--ink-soft);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .14s,color .14s,border-color .14s;flex-shrink:0;}
+  .ai-mic:hover{background:var(--bg-hover);color:var(--ink);}
+  .ai-mic.recording{background:rgba(192,102,79,.18);border-color:#c0664f;color:#c0664f;animation:mic-pulse .8s ease-in-out infinite;}
+  @keyframes mic-pulse{0%,100%{opacity:1;}50%{opacity:.45;}}
+  .ai-empty{color:var(--ink-faint);font-size:13px;text-align:center;margin:auto;padding:20px;}
+
+  /* Mobile — no horizontal scroll */
+  @media(max-width:640px){
+    html{overflow-x:hidden;}
+    body{overflow-x:hidden;}
+    .main{overflow-x:hidden;max-width:100vw;}
+    .content{padding:16px 14px 40px;overflow-x:hidden;}
+    .topbar{padding:16px 14px 0;}
+    .tabs{padding:14px 14px 0;overflow-x:auto;flex-wrap:nowrap;}
+    .tab{padding:9px 12px 12px;font-size:13px;white-space:nowrap;}
+    .page-title{font-size:26px;}
+    .page-title-input{font-size:26px;}
+    .page-sub{font-size:13px;}
+
+    /* Dashboard */
+    .dash-grid{grid-template-columns:1fr 1fr;}
+    .stat{padding:14px 14px;}
+    .stat-num{font-size:30px;}
+    .biz-overview{grid-template-columns:1fr;}
+    .upcoming-grid{grid-template-columns:1fr;}
+    .dash-lower{grid-template-columns:1fr;}
+    .dash-mini-cal{display:none;}
+
+    /* Planner */
+    .planner-wrap{max-width:100%;}
+    .planner-head{flex-wrap:wrap;gap:8px;}
+
+    /* Calendar */
+    .cal-wrap{max-width:100%;}
+    .cal-cell{min-height:52px;padding:4px 3px;}
+    .cal-pill{font-size:9px;padding:1px 3px;}
+    .cal-month-label{font-size:20px;}
+
+    /* Notes */
+    .notes-wrap{max-width:100%;}
+    .notes-editor{min-height:200px;padding:14px 14px;}
+
+    /* Files */
+    .files-wrap{max-width:100%;}
+  }
+
+</style>
+</head>
+<body>
+
+<!-- Login screen -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <div class="login-mark">A</div>
+    <h1 class="login-title">Atölye</h1>
+    <p class="login-slogan">İşlerini yönet, hedeflerine odaklan.</p>
+    <p class="login-sub">Giriş yaparak verilerini tüm cihazlarında senkronize edebilirsin.</p>
+    <button class="login-google" id="btnGoogle">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+      Google ile giriş yap
+    </button>
+    <div class="login-divider">veya e-posta ile</div>
+    <div class="login-field"><input type="email" id="loginEmail" placeholder="E-posta" autocomplete="email"/></div>
+    <div class="login-field"><input type="password" id="loginPass" placeholder="Şifre" autocomplete="current-password"/></div>
+    <label class="login-remember">
+      <input type="checkbox" id="rememberMe">
+      <span>Bu cihazı hatırla</span>
+    </label>
+    <div class="login-actions">
+      <button class="login-btn login-btn-ghost" id="btnRegister">Kayıt ol</button>
+      <button class="login-btn login-btn-primary" id="btnLogin">Giriş yap</button>
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <div class="login-spinner" id="loginSpinner"></div>
+    <button class="login-local" id="btnLocal">Giriş yapmadan devam et (yalnızca bu cihaz)</button>
+    <div id="loginProtoHint" style="font-size:11px;color:var(--ink-faint);margin-top:14px;line-height:1.5;"></div>
+  </div>
+</div>
+
+<aside class="sidebar" id="sidebar" style="display:none">
+  <div class="brand">
+    <div class="brand-mark">A</div>
+    <div><div class="brand-name">Atölye</div><div class="brand-sub">Çalışma Alanı</div></div>
+  </div>
+  <button class="nav-item" id="navDash"><span class="ico">◇</span><span>Genel Bakış</span></button>
+  <button class="nav-item" id="navCal"><span class="ico">▣</span><span>Takvim</span></button>
+  <div id="sidebarCal"></div>
+  <div class="nav-label">İşler</div>
+  <div id="bizNav"></div>
+  <div class="sidebar-foot">
+    <div class="sync-indicator" id="syncIndicator">
+      <span class="sync-dot" id="syncDot"></span>
+      <span id="syncLabel">Bağlanıyor…</span>
+    </div>
+    <div class="user-chip" id="userChip"></div>
+    <button class="connect-cloud" id="btnConnect" style="display:none">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="flex-shrink:0"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+      <span>Google ile buluta bağla</span>
+    </button>
+    <button class="add-biz" id="openAddBiz"><span class="ico">＋</span><span>Yeni iş ekle</span></button>
+  </div>
+</aside>
+
+<button class="sidebar-toggle" id="sidebarToggle" title="Paneli gizle / göster" onclick="toggleSidebar()">‹</button>
+<main class="main" id="mainApp" style="display:none">
+  <div class="topbar">
+    <div style="display:flex;align-items:flex-start;gap:14px;width:100%;">
+      <button class="topbar-menu-btn" id="topbarMenuBtn" title="Paneli aç / kapat" onclick="toggleSidebar()">☰</button>
+      <div style="flex:1;">
+        <div class="page-eyebrow" id="eyebrow">Genel Bakış</div>
+        <h1 class="page-title" id="pageTitle">Tüm İşler</h1>
+        <div class="page-sub" id="pageSub"></div>
+      </div>
+      <button class="biz-edit-btn" id="bizEditBtn" style="display:none" title="İşi düzenle">✎ Düzenle</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabBar" style="display:none;">
+    <button class="tab active" data-tab="board"><span>▦</span> Pano</button>
+    <button class="tab" data-tab="planner"><span>◷</span> Planlayıcı</button>
+    <button class="tab" data-tab="notes"><span>✎</span> Notlar</button>
+    <button class="tab" data-tab="files"><span>❒</span> Dosyalar</button>
+  </div>
+  <div class="content" id="content"></div>
+</main>
+
+<!-- Modals -->
+<div class="overlay" id="addBizOverlay">
+  <div class="modal">
+    <h3 id="bizModalTitle">Yeni iş</h3><p class="hint" id="bizModalHint">Çalışma alanına yeni bir iş paneli ekle.</p>
+    <div class="field"><label>İş adı</label><input type="text" id="bizName" placeholder="Örn. Danışmanlık" maxlength="40"/></div>
+    <div class="field"><label>Etiket (opsiyonel)</label><input type="text" id="bizTag" placeholder="Örn. Hizmet" maxlength="30"/></div>
+    <div class="field"><label>Renk</label><div class="swatches" id="swatches"></div></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelBiz">Vazgeç</button>
+      <button class="btn btn-primary" id="saveBiz">İş ekle</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="addEventOverlay">
+  <div class="modal">
+    <h3 id="eventModalTitle">Etkinlik Ekle</h3><p class="hint">Planlayıcıya yeni bir etkinlik ekle.</p>
+    <div class="modal-scroll">
+      <div class="field"><label>Başlık</label><input type="text" id="evTitle" placeholder="Etkinlik başlığı…" maxlength="100"/></div>
+      <div class="field"><label>Tarih</label><input type="date" id="evDate"/></div>
+      <div class="field-row">
+        <div class="field"><label>Başlangıç</label><input type="time" id="evStart"/></div>
+        <div class="field"><label>Bitiş</label><input type="time" id="evEnd"/></div>
+      </div>
+      <div class="field"><label>İş</label><select id="evBiz"></select></div>
+      <div class="field">
+        <label>Tekrar</label>
+        <select id="evRecur">
+          <option value="">Tekrar yok</option>
+          <option value="daily">Her gün</option>
+          <option value="weekly">Her hafta (aynı gün)</option>
+          <option value="monthly">Her ay (aynı tarih)</option>
+          <option value="yearly">Her yıl (aynı tarih)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Hatırlatıcılar</label>
+        <div id="evReminders" style="display:flex;flex-direction:column;gap:7px;margin-bottom:8px;"></div>
+        <button type="button" id="addReminderBtn" style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--accent);background:none;border:1px dashed var(--accent-soft);border-radius:var(--radius-sm);padding:7px 12px;width:100%;cursor:pointer;">＋ Hatırlatıcı ekle</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelEvent">Vazgeç</button>
+      <button class="btn btn-danger" id="deleteEvent" style="display:none">Sil</button>
+      <button class="btn btn-primary" id="saveEvent">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Merge conflict dialog -->
+<div class="overlay" id="mergeOverlay">
+  <div class="modal">
+    <h3>Veri Çakışması</h3>
+    <p class="hint">Bu Google hesabında kayıtlı veri var. Hangisini kullanmak istersin?</p>
+    <div style="display:grid;gap:10px;margin-bottom:8px;">
+      <button class="btn" id="mergeKeepLocal" style="background:var(--bg-card);border:1px solid var(--accent-soft);color:var(--accent);text-align:left;padding:14px 16px;">
+        <div style="font-weight:600;margin-bottom:3px;">Bu cihazdaki veriyi kullan</div>
+        <div id="mergeLocalDesc" style="font-size:12.5px;color:var(--ink-soft);font-weight:400;"></div>
+      </button>
+      <button class="btn" id="mergeUseCloud" style="background:var(--bg-card);border:1px solid var(--line);color:var(--ink);text-align:left;padding:14px 16px;">
+        <div style="font-weight:600;margin-bottom:3px;">Buluttaki veriyi kullan</div>
+        <div id="mergeCloudDesc" style="font-size:12.5px;color:var(--ink-soft);font-weight:400;"></div>
+      </button>
+    </div>
+    <p style="font-size:12px;color:var(--ink-faint);">Seçilmeyen veri silinecek. Bu işlem geri alınamaz.</p>
+  </div>
+</div>
+
+<div id="reminderBannerContainer"></div>
+
+<!-- AI Panel -->
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-panel-head">
+    <div class="ai-panel-title">
+      <span class="ai-spark">✦</span>
+      <span style="font-family:var(--serif);font-size:18px;font-weight:600;">Atölye AI</span>
+    </div>
+    <button class="ai-close-btn" id="aiClose">✕</button>
+  </div>
+  <div class="ai-chips" id="aiChips">
+    <button class="ai-chip" data-action="briefing">☀ Günlük brifing</button>
+    <button class="ai-chip" data-action="priority">↑ Öncelik öner</button>
+    <button class="ai-chip" data-action="week">◷ Bu haftayı analiz et</button>
+    <button class="ai-chip" data-action="overdue">⚠ Gecikenleri göster</button>
+    <button class="ai-chip" data-action="risk">⚡ Risk tespiti</button>
+    <button class="ai-chip" data-action="health">◎ İş sağlık skoru</button>
+  </div>
+  <div class="ai-messages" id="aiMessages">
+    <div class="ai-empty">Merhaba! Hızlı butonları kullanabilir veya soru sorabilirsin.<br><br>Serbest metin yazarsan görevlere dönüştürebilirim.</div>
+  </div>
+  <div class="ai-input-area">
+    <textarea class="ai-input" id="aiInput" placeholder="Soru sor veya görev metni yaz…" rows="2"></textarea>
+    <button class="ai-mic" id="aiMic" title="Sesli komut">🎤</button>
+    <button class="ai-send" id="aiSend">↑</button>
+  </div>
+</div>
+<button class="ai-fab" id="aiFab" title="AI Asistan">✦</button>
+
+<script>
+/* ================================================================
+   FIREBASE CONFIG
+   ================================================================ */
+const FB_CONFIG = {
+  apiKey: "AIzaSyBRbCjhBxgZj_q8i9YDEglL7H06htjwqg8",
+  authDomain: "atolye-app-c2801.firebaseapp.com",
+  databaseURL: "https://atolye-app-c2801-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "atolye-app-c2801",
+  storageBucket: "atolye-app-c2801.firebasestorage.app",
+  messagingSenderId: "2207741221",
+  appId: "1:2207741221:web:282f99705c6d0da2d3d6cc",
+  measurementId: "G-SLCB54Y653"
+};
+
+// Detect if Firebase Auth can work in this environment
+const _isHttp = /^https?:/.test(location.protocol);
+let _fbReady = false;
+try {
+  firebase.initializeApp(FB_CONFIG);
+  _fbReady = true;
+} catch(e) {}
+
+const auth    = _fbReady ? firebase.auth() : null;
+const db      = _fbReady ? firebase.database() : null;
+const storage = _fbReady ? firebase.storage() : null;
+const googleProvider = _fbReady ? new firebase.auth.GoogleAuthProvider() : null;
+
+// Persistence — set once at startup from stored preference
+const _remember = localStorage.getItem('atolye_remember')!=='false';
+if(auth){
+  const _p=_remember
+    ?firebase.auth.Auth.Persistence.LOCAL
+    :firebase.auth.Auth.Persistence.SESSION;
+  auth.setPersistence(_p).catch(()=>{});
+  // If user didn't want to be remembered and this is a fresh session, sign out
+  if(!_remember && !sessionStorage.getItem('atolye_session')){
+    auth.signOut().catch(()=>{});
+  }
+  sessionStorage.setItem('atolye_session','1');
+}
+
+let currentUser = null;
+let _unsub      = null;   // Firestore listener
+let _syncTimer  = null;
+let _lastPush   = null;   // last JSON we pushed (to skip self-triggered snapshots)
+
+/* ================================================================
+   VERİ
+   ================================================================ */
+const KEY='atolye_state_v2';
+function localKey(){return currentUser?KEY+'_'+currentUser.uid:KEY;}
+const STATUSES=[{id:'todo',label:'Yapılacak'},{id:'doing',label:'Devam eden'},{id:'done',label:'Tamamlandı'}];
+const PRIOS=[{id:'high',label:'Yüksek'},{id:'mid',label:'Orta'},{id:'low',label:'Düşük'}];
+const PALETTE=['#c9a35e','#7f77dd','#1d9e75','#d85a30','#378add','#d4537e','#639922','#b46cc9'];
+const MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const DAYS=['Pt','Sa','Çr','Pe','Cu','Ct','Pz'];
+
+const EMPTY_STATE={businesses:[],tasks:{},notes:{},events:{},files:{}};
+
+const GENERAL_BIZ={id:'__general',name:'Genel',color:'#7e776b'};
+function migrate(s){
+  s.businesses=s.businesses||[];
+  s.tasks=s.tasks||{};s.notes=s.notes||{};s.events=s.events||{};s.files=s.files||{};
+  s.businesses.forEach(b=>{
+    if(!s.tasks[b.id])s.tasks[b.id]=[];
+    if(s.notes[b.id]==null)s.notes[b.id]='';
+    if(!s.events[b.id])s.events[b.id]=[];
+    if(!s.files[b.id])s.files[b.id]=[];
+  });
+  if(!s.events['__general'])s.events['__general']=[];
+  return s;
+}
+
+function loadLocal(){
+  try{
+    const raw=localStorage.getItem(localKey());
+    if(raw){const s=JSON.parse(raw);if(s.businesses)return migrate(s);}
+  }catch(e){}
+  return migrate(structuredClone(EMPTY_STATE));
+}
+
+function saveLocal(){
+  try{localStorage.setItem(localKey(),JSON.stringify(state));}catch(e){}
+}
+
+// Strip base64 data before cloud push (files stored in Storage, only metadata in Firestore)
+function stripFileData(filesMap){
+  const out={};
+  Object.keys(filesMap||{}).forEach(bizId=>{
+    out[bizId]=(filesMap[bizId]||[]).map(f=>({id:f.id,name:f.name,type:f.type,size:f.size,storagePath:f.storagePath||'',url:f.url||''}));
+  });
+  return out;
+}
+
+function save(){
+  saveLocal();
+  if(!currentUser)return;
+  clearTimeout(_syncTimer);
+  setSyncStatus('syncing','Kaydediliyor…');
+  _syncTimer=setTimeout(()=>{
+    const cloud={...state,files:stripFileData(state.files)};
+    const json=JSON.stringify(cloud);
+    _lastPush=json;
+    db.ref('users/'+currentUser.uid)
+      .set(cloud)
+      .then(()=>setSyncStatus('synced','Senkronize'))
+      .catch(()=>setSyncStatus('error','Sync hatası'));
+  },700);
+}
+
+let state=migrate(structuredClone(EMPTY_STATE));
+let view='dashboard';
+let tab='board';
+let selColor=PALETTE[0];
+let editingEventId=null,editingEventBizId=null;
+const _now=new Date();
+let calYear=_now.getFullYear(),calMonth=_now.getMonth(),calSelDay=null;
+let scYear=_now.getFullYear(),scMonth=_now.getMonth();
+let _mcTooltip=null;
+
+/* ================================================================
+   SYNC STATUS
+   ================================================================ */
+function setSyncStatus(status,label){
+  const dot=document.getElementById('syncDot');
+  const lbl=document.getElementById('syncLabel');
+  if(!dot||!lbl)return;
+  dot.className='sync-dot '+status;
+  lbl.textContent=label;
+}
+
+/* ================================================================
+   REALTIME DATABASE SYNC
+   ================================================================ */
+function mergeFileMaps(localMap,remoteMap){
+  const out={};
+  const allBizIds=new Set([...Object.keys(localMap||{}),...Object.keys(remoteMap||{})]);
+  allBizIds.forEach(bizId=>{
+    const localArr=localMap[bizId]||[];
+    const remoteArr=remoteMap[bizId]||[];
+    const localById={};localArr.forEach(f=>localById[f.id]=f);
+    const merged=remoteArr.map(rf=>{
+      const lf=localById[rf.id];
+      return lf?{...rf,data:lf.data||undefined}:rf;
+    });
+    localArr.forEach(lf=>{if(!remoteArr.find(r=>r.id===lf.id))merged.push(lf);});
+    if(merged.length)out[bizId]=merged;
+  });
+  return out;
+}
+
+let _dbRef=null;
+function startSync(uid){
+  if(_dbRef)_dbRef.off();
+  setSyncStatus('syncing','Bağlanıyor…');
+  _dbRef=db.ref('users/'+uid);
+  _dbRef.on('value',snap=>{
+    const localHasData=state.businesses&&state.businesses.length>0;
+
+    if(!snap.exists()){
+      const cloud={...state,files:stripFileData(state.files)};
+      _lastPush=JSON.stringify(cloud);
+      _dbRef.set(cloud);
+      setSyncStatus('synced','Senkronize');
+      return;
+    }
+
+    const remote=snap.val();
+    const remoteJson=JSON.stringify(remote);
+    if(remoteJson===_lastPush){setSyncStatus('synced','Senkronize');return;}
+
+    const remoteHasData=remote.businesses&&remote.businesses.length>0;
+
+    if(!remoteHasData&&localHasData){
+      const cloud={...state,files:stripFileData(state.files)};
+      _lastPush=JSON.stringify(cloud);
+      _dbRef.set(cloud);
+      setSyncStatus('synced','Senkronize');
+      return;
+    }
+
+    if(remoteHasData&&localHasData&&_lastPush===null){
+      const localIdSet=new Set((state.businesses||[]).map(b=>b.id));
+      const hasOverlap=(remote.businesses||[]).some(b=>localIdSet.has(b.id));
+      if(!hasOverlap){
+        showMergeDialog(remote,uid);
+        return;
+      }
+      state=migrate({...remote,files:mergeFileMaps(state.files,remote.files||{})});
+      saveLocal();
+      _lastPush=remoteJson;
+      setSyncStatus('synced','Senkronize');
+      if(!document.activeElement?.classList.contains('notes-editor'))render();
+      return;
+    }
+
+    state=migrate({...remote,files:mergeFileMaps(state.files,remote.files||{})});
+    saveLocal();
+    setSyncStatus('synced','Senkronize');
+    if(!document.activeElement?.classList.contains('notes-editor'))render();
+  },err=>{
+    setSyncStatus('error','Bağlantı hatası');
+  });
+}
+
+/* ================================================================
+   AUTH
+   ================================================================ */
+function launchApp(){
+  document.getElementById('loginOverlay').style.display='none';
+  if(window.innerWidth>900)document.getElementById('sidebar').style.display='flex';
+  document.getElementById('mainApp').style.display='flex';
+  document.getElementById('aiFab').classList.add('visible');
+  state=loadLocal();
+  const btn=document.getElementById('btnConnect');
+  if(btn) btn.style.display=currentUser?'none':'flex';
+  render();
+  initReminders();
+}
+
+function showApp(user){
+  currentUser=user;
+  // Hide connect button now that we're signed in
+  const cb=document.getElementById('btnConnect');
+  if(cb)cb.style.display='none';
+
+  document.getElementById('loginOverlay').style.display='none';
+  if(window.innerWidth>900)document.getElementById('sidebar').style.display='flex';
+  document.getElementById('mainApp').style.display='flex';
+  document.getElementById('aiFab').classList.add('visible');
+
+  // User chip
+  const chip=document.getElementById('userChip');
+  const photo=user.photoURL;
+  const name=user.displayName||user.email.split('@')[0];
+  const initial=name[0].toUpperCase();
+  chip.innerHTML=`
+    <div class="user-avatar">${photo?`<img src="${photo}" referrerpolicy="no-referrer">`:`${initial}`}</div>
+    <div class="user-info">
+      <div class="user-name">${esc(name)}</div>
+      <div class="user-email">${esc(user.email)}</div>
+    </div>
+    <button class="user-logout" id="btnLogout" title="Çıkış yap">⏏</button>`;
+  chip.querySelector('#btnLogout').onclick=()=>{
+    if(_unsub)_unsub();
+    if(_dbRef){_dbRef.off();_dbRef=null;}
+    if(auth)auth.signOut();
+    currentUser=null;
+    state=migrate(structuredClone(EMPTY_STATE));
+    document.getElementById('userChip').innerHTML='';
+    const cb=document.getElementById('btnConnect');
+    if(cb)cb.style.display='flex';
+    setSyncStatus('','Yalnızca bu cihaz');
+  };
+
+  // Load this user's uid-specific local state; only fall back to in-memory if uid-local is empty
+  const uidLocal=loadLocal();
+  if(uidLocal.businesses.length) state=uidLocal;
+  startSync(user.uid);
+  render();
+  initReminders();
+}
+
+function showLogin(){
+  currentUser=null;
+  document.getElementById('loginOverlay').style.display='flex';
+  const remEl=document.getElementById('rememberMe');
+  if(remEl) remEl.checked = localStorage.getItem('atolye_remember')!=='false';
+  document.getElementById('sidebar').style.display='none';
+  document.getElementById('mainApp').style.display='none';
+  // Show protocol hint so user understands context
+  const hint=document.getElementById('loginProtoHint');
+  if(hint){
+    const proto=location.protocol;
+    if(proto!=='http:'&&proto!=='https:'){
+      hint.textContent=`⚠ Sayfa "${proto}//" protokolüyle açılıyor. Firebase için http:// gerekli. Uygulamayı .app bundle'dan aç veya "Giriş yapmadan devam et"i kullan.`;
+    }
+  }
+}
+
+function setLoginLoading(v){document.getElementById('loginOverlay').classList.toggle('loading',v);}
+function setLoginErr(msg){document.getElementById('loginErr').textContent=msg||'';}
+
+// "Continue without login" — local mode
+document.getElementById('btnLocal').onclick=()=>{
+  launchApp();
+  setSyncStatus('','Yalnızca bu cihaz');
+};
+
+if(auth){
+  // Check for redirect result (fallback flow when popup is blocked)
+  auth.getRedirectResult()
+    .catch(e=>{ setLoginErr(friendlyErr(e)); });
+
+  auth.onAuthStateChanged(user=>{
+    setLoginLoading(false);
+    if(user) showApp(user);
+    else showLogin();
+  });
+} else {
+  showLogin();
+}
+
+document.getElementById('btnGoogle').onclick=async()=>{
+  if(!auth||!_isHttp){
+    setLoginErr('Google girişi için uygulamayı http:// üzerinden açman gerekiyor. "Giriş yapmadan devam et"i kullanabilirsin.');
+    return;
+  }
+  setLoginErr('');setLoginLoading(true);
+  const remEl=document.getElementById('rememberMe');
+  if(remEl) localStorage.setItem('atolye_remember', remEl.checked?'true':'false');
+  try{
+    await auth.signInWithPopup(googleProvider);
+  }catch(e){
+    // Popup blocked → fall back to redirect
+    if(e.code==='auth/popup-blocked'||e.code==='auth/popup-closed-by-user'){
+      try{ auth.signInWithRedirect(googleProvider); }
+      catch(e2){ setLoginErr(friendlyErr(e2)); setLoginLoading(false); }
+    } else {
+      setLoginErr(friendlyErr(e)); setLoginLoading(false);
+    }
+  }
+};
+document.getElementById('btnLogin').onclick=async()=>{
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value;
+  if(!email||!pass){setLoginErr('E-posta ve şifre girin.');return;}
+  if(!auth){setLoginErr('"Giriş yapmadan devam et"i kullanabilir ya da uygulamayı http:// üzerinden açabilirsin.');return;}
+  const remEl2=document.getElementById('rememberMe');
+  if(remEl2) localStorage.setItem('atolye_remember', remEl2.checked?'true':'false');
+  setLoginErr('');setLoginLoading(true);
+  try{await auth.signInWithEmailAndPassword(email,pass);}
+  catch(e){setLoginErr(friendlyErr(e));setLoginLoading(false);}
+};
+document.getElementById('btnRegister').onclick=async()=>{
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value;
+  if(!email||!pass){setLoginErr('E-posta ve şifre girin.');return;}
+  if(pass.length<6){setLoginErr('Şifre en az 6 karakter olmalı.');return;}
+  if(!auth){setLoginErr('"Giriş yapmadan devam et"i kullanabilirsin.');return;}
+  const remEl3=document.getElementById('rememberMe');
+  if(remEl3) localStorage.setItem('atolye_remember', remEl3.checked?'true':'false');
+  setLoginErr('');setLoginLoading(true);
+  try{await auth.createUserWithEmailAndPassword(email,pass);}
+  catch(e){setLoginErr(friendlyErr(e));setLoginLoading(false);}
+};
+['loginEmail','loginPass'].forEach(id=>{
+  document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('btnLogin').click();});
+});
+function friendlyErr(e){
+  const m={
+    'auth/invalid-credential':'E-posta veya şifre hatalı.',
+    'auth/email-already-in-use':'Bu e-posta zaten kayıtlı.',
+    'auth/invalid-email':'Geçerli bir e-posta girin.',
+    'auth/weak-password':'Şifre çok kısa.',
+    'auth/too-many-requests':'Çok fazla deneme. Biraz bekleyin.',
+    'auth/popup-closed-by-user':'Pencere kapatıldı.',
+    'auth/network-request-failed':'Ağ bağlantısını kontrol edin.',
+    'auth/operation-not-supported-in-this-environment':'Sayfa file:// ile açıldı veya tarayıcı depolamayı engelliyor. Uygulamayı .app üzerinden aç ya da "Giriş yapmadan devam et"i kullan.',
+  };
+  return m[e.code]||e.message;
+}
+
+/* ================================================================
+   HELPERS
+   ================================================================ */
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function hexA(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+function biz(id){return state.businesses.find(b=>b.id===id);}
+function tasksOf(id){return state.tasks[id]||[];}
+function eventsOf(id){return(state.events[id]||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.startTime||'').localeCompare(b.startTime||''));}
+function todayStr(){const d=new Date();return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+function pad(n){return String(n).padStart(2,'0');}
+function dateToStr(d){return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+function fmtDate(s){if(!s)return'';const[y,m,d]=s.split('-');return`${parseInt(d)} ${MONTHS[parseInt(m)-1]} ${y}`;}
+function fmtTime(s,e){if(!s&&!e)return'';if(s&&e)return`${s} – ${e}`;return s||e;}
+function allEvents(){const arr=[];state.businesses.forEach(b=>(state.events[b.id]||[]).forEach(e=>arr.push({...e,bizId:b.id,biz:b})));(state.events['__general']||[]).forEach(e=>arr.push({...e,bizId:'__general',biz:GENERAL_BIZ}));return arr;}
+function eventsByDate(){const m={};allEvents().forEach(e=>{if(!m[e.date])m[e.date]=[];m[e.date].push(e);});return m;}
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+/* ================================================================
+   RENDER
+   ================================================================ */
+function renderNav(){
+  const nav=$('#bizNav');nav.innerHTML='';
+  state.businesses.forEach(b=>{
+    const open=tasksOf(b.id).filter(t=>t.status!=='done').length;
+    const wrap=el('div','nav-item-wrap');
+    const btn=el('button','nav-item'+(view===b.id?' active':''));
+    btn.innerHTML=`<span class="dot" style="background:${b.color}"></span><span class="nav-label-text">${esc(b.name)}</span><span class="count">${open}</span>`;
+    btn.onclick=()=>{view=b.id;tab='board';render();};
+    const del=el('button','nav-del','✕');
+    del.title='İşi sil';
+    del.onclick=e=>{e.stopPropagation();deleteBiz(b.id);};
+    wrap.appendChild(btn);
+    wrap.appendChild(del);
+    nav.appendChild(wrap);
+  });
+  $('#navDash').classList.toggle('active',view==='dashboard');
+  $('#navCal').classList.toggle('active',view==='calendar');
+}
+
+function deleteBiz(id){
+  const b=biz(id);
+  if(!b)return;
+  const taskCount=tasksOf(id).length;
+  const evCount=(state.events[id]||[]).length;
+  const detail=[];
+  if(taskCount)detail.push(taskCount+' görev');
+  if(evCount)detail.push(evCount+' etkinlik');
+  const msg=`"${b.name}" işini silmek istediğine emin misin?`+(detail.length?`\n\n${detail.join(', ')} de silinecek.`:'')+'\n\nBu işlem geri alınamaz.';
+  if(!confirm(msg))return;
+  state.businesses=state.businesses.filter(x=>x.id!==id);
+  delete state.tasks[id];
+  delete state.notes[id];
+  delete state.events[id];
+  delete state.files[id];
+  if(view===id)view='dashboard';
+  save();
+  render();
+}
+
+function render(){
+  renderNav();
+  renderSidebarCal();
+  if(view==='dashboard')renderDashboard();
+  else if(view==='calendar')renderCalendar();
+  else renderBusiness();
+}
+
+/* ================================================================
+   DASHBOARD
+   ================================================================ */
+function renderDashboard(){
+  $('#eyebrow').textContent='Genel Bakış';
+  const pt=$('#pageTitle');pt.textContent='Tüm İşler';pt.className='page-title';pt.ondblclick=null;
+  $('#bizEditBtn').style.display='none';
+  $('#tabBar').style.display='none';
+  const c=$('#content');c.innerHTML='';
+  if(!state.businesses.length){
+    $('#pageSub').textContent='Henüz iş eklenmedi.';
+    const empty=el('div');
+    empty.style.cssText='max-width:460px;margin:8vh auto 0;text-align:center;';
+    empty.innerHTML=`<div style="font-size:46px;color:var(--accent);margin-bottom:14px;">◇</div>
+      <div style="font-family:var(--serif);font-size:30px;font-weight:600;margin-bottom:10px;">Çalışma alanın hazır</div>
+      <div style="color:var(--ink-soft);font-size:15px;line-height:1.6;margin-bottom:26px;">İlk işini ekleyerek başla.</div>`;
+    const btn=el('button','btn btn-primary','İlk işini ekle');
+    btn.style.cssText='font-size:15px;padding:12px 26px;';
+    btn.onclick=()=>$('#openAddBiz').click();
+    empty.appendChild(btn);c.appendChild(empty);return;
+  }
+  const totalOpen=state.businesses.reduce((n,b)=>n+tasksOf(b.id).filter(t=>t.status!=='done').length,0);
+  $('#pageSub').textContent=`${state.businesses.length} iş · ${totalOpen} açık görev`;
+  let allT=0,allD=0,allDoing=0;
+  state.businesses.forEach(b=>tasksOf(b.id).forEach(t=>{allT++;if(t.status==='done')allD++;if(t.status==='doing')allDoing++;}));
+  const pct=allT?Math.round(allD/allT*100):0;
+  const grid=el('div','dash-grid');
+  grid.appendChild(statCard('Toplam görev',allT,'tüm işler genelinde'));
+  grid.appendChild(statCard('Devam eden',allDoing,'şu an üzerinde çalışılan'));
+  grid.appendChild(statCard('Tamamlanan',allD,pct+'% bitti'));
+  grid.appendChild(statCard('İş sayısı',state.businesses.length,'aktif panel'));
+  c.appendChild(grid);
+
+  const today=todayStr();
+  const upcoming=allEvents().filter(e=>e.date>=today&&!e.done).sort((a,b)=>a.date.localeCompare(b.date)||(a.startTime||'').localeCompare(b.startTime||'')).slice(0,12);
+  const lower=el('div','dash-lower');
+  const upSec=el('div','upcoming-section');upSec.style.margin='0';
+  const upHead=el('div','section-head');
+  upHead.style.cssText='display:flex;align-items:center;justify-content:space-between;';
+  const upHeadTitle=el('span','','Yaklaşan Etkinlikler');
+  const upAddBtn=el('button','btn','＋ Ekle');
+  upAddBtn.style.cssText='font-size:12px;padding:5px 12px;';
+  upAddBtn.onclick=()=>openEventModal('__general',null,todayStr());
+  upHead.appendChild(upHeadTitle);upHead.appendChild(upAddBtn);
+  upSec.appendChild(upHead);
+  if(!upcoming.length){
+    upSec.appendChild(el('div','no-events','Henüz planlanmış etkinlik yok.'));
+  }else{
+    const ug=el('div','upcoming-grid');
+    upcoming.forEach(ev=>{
+      const item=el('div','upcoming-item');
+      item.style.cursor='default';
+      item.innerHTML=`<span class="upcoming-dot" style="background:${ev.biz.color}"></span>
+        <div class="upcoming-info">
+          <div class="upcoming-title">${esc(ev.title)}</div>
+          <div class="upcoming-meta">${fmtDate(ev.date)}${ev.startTime?' · '+fmtTime(ev.startTime,ev.endTime):''}${ev.bizId!=='__general'?' · '+esc(ev.biz.name):''}</div>
+        </div>
+        <button class="up-done-btn" title="Tamamlandı" style="width:26px;height:26px;border-radius:6px;border:none;background:none;color:var(--ink-faint);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:color .12s,background .12s;">✓</button>`;
+      item.querySelector('.up-done-btn').onmouseenter=function(){this.style.color='#6fa86f';this.style.background='rgba(111,168,111,.12)';};
+      item.querySelector('.up-done-btn').onmouseleave=function(){this.style.color='var(--ink-faint)';this.style.background='none';};
+      item.querySelector('.up-done-btn').onclick=(e)=>{
+        e.stopPropagation();
+        const ev2=(state.events[ev.bizId]||[]).find(x=>x.id===ev.id);
+        if(ev2){ev2.done=true;save();renderDashboard();}
+      };
+      item.onclick=()=>openEventModal(ev.bizId,ev.id);
+      ug.appendChild(item);
+    });
+    upSec.appendChild(ug);
+  }
+  lower.appendChild(upSec);
+  const miniCalCard=el('div','dash-mini-cal');
+  miniCalCard.appendChild(el('div','dash-mini-cal-head','Takvim'));
+  const mcc=el('div');
+  miniCalCard.appendChild(mcc);
+  lower.appendChild(miniCalCard);
+  c.appendChild(lower);
+  renderMiniCal(mcc,calYear,calMonth,{
+    onNav:(y,m)=>{calYear=y;calMonth=m;render();},
+    onDay:(ds,y,m)=>{calYear=y;calMonth=m;calSelDay=ds;view='calendar';render();},
+  });
+
+  c.appendChild(el('div','section-head','İşler'));
+  const ov=el('div','biz-overview');
+  state.businesses.forEach(b=>{
+    const ts=tasksOf(b.id);
+    const done=ts.filter(t=>t.status==='done').length;
+    const p=ts.length?Math.round(done/ts.length*100):0;
+    const row=el('button','biz-row');
+    row.innerHTML=`<div class="biz-row-head">
+        <div class="biz-chip" style="background:${hexA(b.color,.18)};color:${b.color}">${b.icon||'●'}</div>
+        <div><div class="biz-row-name">${esc(b.name)}</div>${b.tag?`<div class="biz-row-tag">${esc(b.tag).toUpperCase()}</div>`:''}</div>
+      </div>
+      <div class="progress"><div class="progress-fill" style="width:${p}%;background:${b.color}"></div></div>
+      <div class="biz-row-stats"><span>${ts.length-done} açık · ${done} bitti</span><span>${p}%</span></div>`;
+    row.onclick=()=>{view=b.id;tab='board';render();};
+    ov.appendChild(row);
+  });
+  c.appendChild(ov);
+}
+function statCard(label,num,foot){const d=el('div','stat');d.innerHTML=`<div class="stat-label">${label}</div><div class="stat-num">${num}</div><div class="stat-foot">${foot}</div>`;return d;}
+
+/* ================================================================
+   BUSINESS
+   ================================================================ */
+function renderBusiness(){
+  const b=biz(view);
+  $('#eyebrow').textContent=b.tag?b.tag.toUpperCase():'İş';
+  const pt=$('#pageTitle');
+  pt.textContent=b.name;pt.className='page-title';pt.title='';pt.ondblclick=null;
+  $('#pageSub').textContent=tasksOf(b.id).filter(t=>t.status!=='done').length+' açık görev';
+  const editBtn=$('#bizEditBtn');
+  editBtn.style.display='flex';
+  editBtn.onclick=()=>openBizModal(b.id);
+  $('#tabBar').style.display='flex';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  if(tab==='board')renderBoard(b);
+  else if(tab==='planner')renderPlanner(b);
+  else if(tab==='notes')renderNotes(b);
+  else renderFiles(b);
+}
+
+/* ================================================================
+   BOARD
+   ================================================================ */
+function renderBoard(b){
+  const c=$('#content');c.innerHTML='';
+  const board=el('div','board');
+  STATUSES.forEach(st=>{
+    const col=el('div','column');
+    const items=tasksOf(b.id).filter(t=>t.status===st.id);
+    const head=el('div','col-head');
+    head.innerHTML=`<span class="col-title">${st.label}</span><span class="col-count">${items.length}</span><span class="col-bar" style="background:${b.color}"></span>`;
+    col.appendChild(head);
+    items.forEach(t=>col.appendChild(taskCard(b,t)));
+    if(!items.length)col.appendChild(el('div','col-empty','Henüz görev yok'));
+    if(st.id==='todo'){
+      const add=el('button','add-card','<span>＋</span> Görev ekle');
+      add.onclick=()=>showTaskInput(b,col,add);col.appendChild(add);
+    }
+    board.appendChild(col);
+  });
+  c.appendChild(board);
+}
+function taskCard(b,t){
+  const idx=STATUSES.findIndex(s=>s.id===t.status);
+  const card=el('div','card'+(t.status==='done'?' done':''));
+  const prio=PRIOS.find(p=>p.id===t.prio)||PRIOS[1];
+  card.innerHTML=`<div class="card-text" title="Düzenlemek için çift tıkla">${esc(t.text)}</div><div class="card-meta"><span class="prio clickable ${t.prio}" title="Önceliği değiştir">${prio.label}</span><div class="card-actions"></div></div>`;
+
+  // Double-click text to edit inline
+  const cardText=card.querySelector('.card-text');
+  cardText.ondblclick=()=>{
+    const ta=el('textarea','card-edit-input');
+    ta.value=t.text;ta.rows=2;
+    cardText.replaceWith(ta);ta.focus();ta.select();
+    const commit=()=>{const v=ta.value.trim();if(v)t.text=v;save();renderBusiness();};
+    ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();commit();}if(e.key==='Escape')renderBusiness();});
+    ta.addEventListener('blur',()=>setTimeout(commit,100));
+  };
+
+  // Click priority badge to cycle
+  const prioBadge=card.querySelector('.prio');
+  prioBadge.onclick=()=>{
+    const cur=PRIOS.findIndex(p=>p.id===t.prio);
+    t.prio=PRIOS[(cur+1)%PRIOS.length].id;
+    save();renderBusiness();
+  };
+
+  const act=card.querySelector('.card-actions');
+  if(idx>0){const bk=el('button',null,'‹');bk.title='Geri';bk.onclick=()=>{t.status=STATUSES[idx-1].id;save();renderBusiness();};act.appendChild(bk);}
+  if(idx<STATUSES.length-1){const fw=el('button',null,'›');fw.title='İleri';fw.onclick=()=>{t.status=STATUSES[idx+1].id;save();renderBusiness();};act.appendChild(fw);}
+  const del=el('button',null,'✕');del.title='Sil';del.onclick=()=>{state.tasks[b.id]=tasksOf(b.id).filter(x=>x.id!==t.id);save();renderBusiness();};act.appendChild(del);
+  return card;
+}
+function showTaskInput(b,col,addBtn){
+  const wrap=el('div');
+  wrap.innerHTML=`<div class="task-input-row"><input type="text" placeholder="Görev başlığı…"/><select>${PRIOS.map(p=>`<option value="${p.id}"${p.id==='mid'?' selected':''}>${p.label}</option>`).join('')}</select></div>`;
+  col.replaceChild(wrap,addBtn);
+  const inp=wrap.querySelector('input'),sel=wrap.querySelector('select');inp.focus();
+  const commit=()=>{const v=inp.value.trim();if(v){tasksOf(b.id).push({id:uid(),text:v,status:'todo',prio:sel.value});save();}renderBusiness();};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')commit();if(e.key==='Escape')renderBusiness();});
+  inp.addEventListener('blur',()=>setTimeout(commit,120));
+}
+
+/* ================================================================
+   PLANNER
+   ================================================================ */
+function renderPlanner(b){
+  const c=$('#content');c.innerHTML='';
+  const wrap=el('div','planner-wrap');
+  const head=el('div','planner-head');
+  head.innerHTML=`<div class="planner-title">${esc(b.name)} — Planlayıcı</div>`;
+  const addBtn=el('button','add-event-btn','＋ Etkinlik Ekle');
+  addBtn.onclick=()=>openEventModal(b.id,null);head.appendChild(addBtn);wrap.appendChild(head);
+  const events=eventsOf(b.id);
+  const list=el('div','event-list');
+  if(!events.length)list.appendChild(el('div','no-events','Henüz etkinlik yok.'));
+  else events.forEach(ev=>list.appendChild(buildEventItem(ev,b,()=>renderBusiness())));
+  wrap.appendChild(list);c.appendChild(wrap);
+}
+function buildEventItem(ev,b,onRefresh){
+  const item=el('div','event-item'+(ev.done?' done':''));
+  const[,m,d]=(ev.date||'--').split('-');
+  item.innerHTML=`
+    <div class="event-date-block" style="border-top:3px solid ${b?b.color:'var(--accent)'}">
+      <div class="event-day">${d?parseInt(d):'-'}</div>
+      <div class="event-month">${m?MONTHS[parseInt(m)-1]:'—'}</div>
+    </div>
+    <div class="event-info">
+      <div class="event-title">${esc(ev.title)}</div>
+      ${ev.startTime?`<div class="event-time">${fmtTime(ev.startTime,ev.endTime)}</div>`:''}
+      ${b?`<div class="event-biz-tag"><span class="dot" style="background:${b.color}"></span>${esc(b.name)}</div>`:''}
+    </div>
+    <div class="event-actions">
+      <button class="done-btn" title="${ev.done?'Tamamlanmadı olarak işaretle':'Tamamlandı'}">✓</button>
+      <button class="edit" title="Düzenle">✎</button>
+      <button class="del" title="Sil">✕</button>
+    </div>`;
+  const bid=b?b.id:ev.bizId;
+  item.querySelector('.done-btn').onclick=()=>{
+    const e=(state.events[bid]||[]).find(x=>x.id===ev.id);
+    if(e){e.done=!e.done;save();onRefresh();}
+  };
+  item.querySelector('.edit').onclick=()=>openEventModal(b?b.id:ev.bizId,ev.id);
+  item.querySelector('.del').onclick=()=>{
+    state.events[bid]=(state.events[bid]||[]).filter(x=>x.id!==ev.id);save();onRefresh();
+  };
+  return item;
+}
+
+/* ================================================================
+   CALENDAR
+   ================================================================ */
+function renderCalendar(){
+  $('#eyebrow').textContent='';
+  const pt=$('#pageTitle');pt.textContent='Takvim';pt.className='page-title';pt.ondblclick=null;
+  $('#bizEditBtn').style.display='none';
+  $('#pageSub').textContent='';$('#tabBar').style.display='none';
+  const c=$('#content');c.innerHTML='';
+  const wrap=el('div','cal-wrap');
+  const nav=el('div','cal-nav');
+  const prev=el('button','cal-nav-btn','‹');prev.onclick=()=>{calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCalendar();};
+  const next=el('button','cal-nav-btn','›');next.onclick=()=>{calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderCalendar();};
+  const lbl=el('div','cal-month-label',`${MONTHS[calMonth]} ${calYear}`);
+  const todayBtn=el('button','cal-today-btn','Bugün');
+  todayBtn.onclick=()=>{const d=new Date();calYear=d.getFullYear();calMonth=d.getMonth();calSelDay=todayStr();renderCalendar();};
+  const addBtn=el('button','cal-add-btn','＋ Etkinlik');
+  addBtn.onclick=()=>openEventModal(null,null,calSelDay||todayStr());
+  nav.append(prev,lbl,next,todayBtn,addBtn);wrap.appendChild(nav);
+
+  const grid=el('div','cal-grid');
+  DAYS.forEach(d=>grid.appendChild(el('div','cal-day-name',d)));
+  const today=todayStr(),evMap=eventsByDate();
+  const firstDow=new Date(calYear,calMonth,1).getDay();
+  const startDow=firstDow===0?6:firstDow-1;
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const daysInPrev=new Date(calYear,calMonth,0).getDate();
+
+  for(let i=0;i<startDow;i++){
+    const day=daysInPrev-startDow+1+i;
+    const cellDate=new Date(calYear,calMonth-1,day);
+    const ds=dateToStr(cellDate);const cy=cellDate.getFullYear(),cm=cellDate.getMonth();
+    const cell=el('div','cal-cell other-month');cell.innerHTML=`<div class="cal-num">${day}</div>`;
+    cell.onclick=()=>{calYear=cy;calMonth=cm;calSelDay=ds;renderCalendar();};grid.appendChild(cell);
+  }
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=dateToStr(new Date(calYear,calMonth,d));
+    let cls='cal-cell';if(ds===today)cls+=' today';if(ds===calSelDay)cls+=' sel';
+    const cell=el('div',cls);cell.innerHTML=`<div class="cal-num">${d}</div>`;
+    (evMap[ds]||[]).slice(0,3).forEach(ev=>{
+      const pill=el('div','cal-pill',esc(ev.title));pill.style.background=ev.biz.color;
+      pill.onclick=e=>{e.stopPropagation();openEventModal(ev.bizId,ev.id);};cell.appendChild(pill);
+    });
+    if((evMap[ds]||[]).length>3)cell.appendChild(el('div','cal-more',`+${evMap[ds].length-3} daha`));
+    const _ds=ds;cell.onclick=()=>{calSelDay=_ds;renderCalendar();};grid.appendChild(cell);
+  }
+  const total=startDow+daysInMonth,trailing=total%7===0?0:7-total%7;
+  for(let i=1;i<=trailing;i++){
+    const cellDate=new Date(calYear,calMonth+1,i);const ds=dateToStr(cellDate);
+    const cy=cellDate.getFullYear(),cm=cellDate.getMonth();
+    const cell=el('div','cal-cell other-month');cell.innerHTML=`<div class="cal-num">${i}</div>`;
+    cell.onclick=()=>{calYear=cy;calMonth=cm;calSelDay=ds;renderCalendar();};grid.appendChild(cell);
+  }
+  wrap.appendChild(grid);
+
+  if(calSelDay){
+    const detail=el('div','cal-detail');
+    const dh=el('div','cal-detail-head');
+    dh.innerHTML=`<div class="cal-detail-date">${fmtDate(calSelDay)}</div>`;
+    const da=el('button','cal-add-btn','＋ Etkinlik Ekle');
+    da.onclick=()=>openEventModal(null,null,calSelDay);dh.appendChild(da);detail.appendChild(dh);
+    const dayEvs=(evMap[calSelDay]||[]).slice().sort((a,b)=>(a.startTime||'').localeCompare(b.startTime||''));
+    if(!dayEvs.length)detail.appendChild(el('div','no-events','Bu günde etkinlik yok.'));
+    else{const list=el('div','event-list');dayEvs.forEach(ev=>list.appendChild(buildEventItem(ev,ev.biz,()=>renderCalendar())));detail.appendChild(list);}
+    wrap.appendChild(detail);
+  }
+  c.appendChild(wrap);
+}
+
+/* ================================================================
+   EVENT MODAL
+   ================================================================ */
+/* ---- Reminder rows in modal ---- */
+function remindersContainer(){return document.getElementById('evReminders');}
+function addReminderRow(val,unit){
+  const row=el('div','reminder-row');
+  row.style.cssText='display:flex;gap:7px;align-items:center;';
+  row.innerHTML=`
+    <input type="number" class="rem-val field-inp" min="1" max="999" value="${val||1}" style="width:64px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);font-size:13.5px;color:var(--ink);outline:none;">
+    <select class="rem-unit field-inp" style="flex:1;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);font-size:13.5px;color:var(--ink);outline:none;">
+      <option value="minutes"${unit==='minutes'?' selected':''}>dakika önce</option>
+      <option value="hours"${unit==='hours'?' selected':''}>saat önce</option>
+      <option value="days"${unit==='days'?' selected':''}>gün önce</option>
+    </select>
+    <button type="button" class="rem-del" style="width:28px;height:28px;border-radius:6px;color:var(--ink-faint);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;background:var(--bg-hover);">✕</button>`;
+  row.querySelector('.rem-del').onclick=()=>row.remove();
+  remindersContainer().appendChild(row);
+}
+function getModalReminders(){
+  return Array.from(remindersContainer().querySelectorAll('.reminder-row')).map(r=>({
+    value:parseInt(r.querySelector('.rem-val').value)||1,
+    unit:r.querySelector('.rem-unit').value
+  }));
+}
+document.getElementById('addReminderBtn').onclick=()=>{
+  addReminderRow(1,'days');
+  const scroll=document.querySelector('.modal-scroll');
+  if(scroll)scroll.scrollTop=scroll.scrollHeight;
+};
+
+function openEventModal(bizId,eventId,prefillDate){
+  const sel=$('#evBiz');sel.innerHTML='';
+  const genOpt=document.createElement('option');genOpt.value='__general';genOpt.textContent='— İş seçme (genel)';sel.appendChild(genOpt);
+  state.businesses.forEach(b=>{const opt=document.createElement('option');opt.value=b.id;opt.textContent=b.name;if(b.id===bizId)opt.selected=true;sel.appendChild(opt);});
+  if(!sel.value||(bizId&&bizId!=='__general'))sel.value=bizId||'__general';
+  editingEventId=null;editingEventBizId=null;
+  $('#deleteEvent').style.display='none';$('#eventModalTitle').textContent='Etkinlik Ekle';
+  remindersContainer().innerHTML='';$('#evRecur').value='';
+  if(eventId&&bizId){
+    const ev=(state.events[bizId]||[]).find(e=>e.id===eventId);
+    if(ev){
+      editingEventId=eventId;editingEventBizId=bizId;
+      $('#evTitle').value=ev.title||'';$('#evDate').value=ev.date||'';
+      $('#evStart').value=ev.startTime||'';$('#evEnd').value=ev.endTime||'';
+      $('#evRecur').value=ev.recurrence||'';
+      (ev.reminders||[]).forEach(r=>addReminderRow(r.value,r.unit));
+      sel.value=bizId;$('#deleteEvent').style.display='';$('#eventModalTitle').textContent='Etkinliği Düzenle';
+    }
+  }else{
+    $('#evTitle').value='';$('#evDate').value=prefillDate||todayStr();
+    $('#evStart').value='';$('#evEnd').value='';
+  }
+  $('#addEventOverlay').classList.add('show');setTimeout(()=>$('#evTitle').focus(),50);
+}
+$('#cancelEvent').onclick=()=>$('#addEventOverlay').classList.remove('show');
+$('#addEventOverlay').onclick=e=>{if(e.target.id==='addEventOverlay')$('#addEventOverlay').classList.remove('show');};
+$('#deleteEvent').onclick=()=>{
+  if(editingEventId&&editingEventBizId){state.events[editingEventBizId]=(state.events[editingEventBizId]||[]).filter(e=>e.id!==editingEventId);save();}
+  $('#addEventOverlay').classList.remove('show');render();
+};
+$('#saveEvent').onclick=()=>{
+  const title=$('#evTitle').value.trim(),date=$('#evDate').value,bizId=$('#evBiz').value||'__general';
+  if(!title||!date)return;
+  if(!state.events[bizId])state.events[bizId]=[];
+  const reminders=getModalReminders();
+  const recurrence=$('#evRecur').value;
+  const evData={title,date,startTime:$('#evStart').value,endTime:$('#evEnd').value,reminders,recurrence};
+  if(editingEventId){
+    if(editingEventBizId&&editingEventBizId!==bizId){
+      state.events[editingEventBizId]=(state.events[editingEventBizId]||[]).filter(e=>e.id!==editingEventId);
+      if(!state.events[bizId])state.events[bizId]=[];
+      state.events[bizId].push({id:editingEventId,...evData});
+    }else{
+      const ev=(state.events[bizId]||[]).find(e=>e.id===editingEventId);
+      if(ev)Object.assign(ev,evData);
+    }
+  }else{state.events[bizId].push({id:uid(),...evData});}
+  save();$('#addEventOverlay').classList.remove('show');render();
+};
+
+/* ================================================================
+   NOTES
+   ================================================================ */
+function notesHtml(raw){if(!raw)return'';if(raw.trimStart().startsWith('<'))return raw;return raw.split('\n').map(l=>`<div>${esc(l)||'<br>'}</div>`).join('');}
+function renderNotes(b){
+  const c=$('#content');c.innerHTML='';const wrap=el('div','notes-wrap');
+  const bar=el('div','notes-bar');
+  bar.innerHTML=`<div style="font-family:var(--serif);font-size:21px;font-weight:600;">${esc(b.name)} — Notlar</div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="btn" style="font-size:12px;padding:5px 12px;" onclick="summarizeNotes('${b.id}')">✦ AI Özetle</button>
+      <div class="notes-saved" id="savedTag" style="opacity:0"><span class="pip"></span> Kaydedildi</div>
+    </div>`;
+  wrap.appendChild(bar);
+  const tb=el('div','notes-toolbar');
+  tb.innerHTML=`
+    <button class="tb-btn" data-cmd="bold" title="Kalın"><b>B</b></button>
+    <button class="tb-btn" data-cmd="italic" title="İtalik"><i>I</i></button>
+    <button class="tb-btn" data-cmd="underline" title="Altı çizili"><u>U</u></button>
+    <button class="tb-btn" data-cmd="strikeThrough" title="Üstü çizili"><s>S</s></button>
+    <div class="tb-sep"></div>
+    <select class="tb-select" id="tb-font"><option value="">— Yazı tipi —</option><option value="Inter,sans-serif">Inter</option><option value="Georgia,serif">Georgia</option><option value="'Cormorant Garamond',serif">Cormorant</option><option value="'Courier New',monospace">Courier</option></select>
+    <select class="tb-select" id="tb-size"><option value="2">Küçük</option><option value="3" selected>Normal</option><option value="4">Büyük</option><option value="5">Daha büyük</option><option value="6">En büyük</option></select>
+    <div class="tb-sep"></div>
+    <label class="tb-color-btn" title="Yazı rengi"><b style="font-size:12px;pointer-events:none">A</b><input type="color" id="tb-color" value="#f2ede3"></label>
+    <label class="tb-color-btn" title="Vurgu rengi"><span style="background:rgba(255,220,0,.4);padding:0 2px;font-size:12px;pointer-events:none">A</span><input type="color" id="tb-hl" value="#ffdd00"></label>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" data-cmd="insertUnorderedList" title="Madde listesi">•≡</button>
+    <button class="tb-btn" data-cmd="insertOrderedList" title="Numaralı liste">1≡</button>
+    <div class="tb-sep"></div>
+    <select class="tb-select" id="tb-block"><option value="p">Normal</option><option value="h1">Başlık 1</option><option value="h2">Başlık 2</option><option value="h3">Başlık 3</option><option value="blockquote">Alıntı</option></select>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" data-cmd="justifyLeft" title="Sola">⬅</button>
+    <button class="tb-btn" data-cmd="justifyCenter" title="Ortala">↔</button>
+    <button class="tb-btn" data-cmd="justifyRight" title="Sağa">➡</button>`;
+  wrap.appendChild(tb);
+  const editor=el('div','notes-editor');
+  editor.contentEditable='true';editor.dataset.placeholder='Fikirler, hatırlatmalar, bağlantılar… otomatik kaydedilir.';
+  editor.innerHTML=notesHtml(state.notes[b.id]||'');
+  const checkPh=()=>{editor.dataset.ph=editor.textContent.trim()?'':'1';};checkPh();
+  let saveTimer,savedRange=null;
+  const saveRange=()=>{const sel=window.getSelection();if(sel&&sel.rangeCount&&editor.contains(sel.anchorNode))savedRange=sel.getRangeAt(0).cloneRange();};
+  const restoreRange=()=>{editor.focus();if(!savedRange)return;const sel=window.getSelection();sel.removeAllRanges();sel.addRange(savedRange);};
+  const exec=(cmd,val=null)=>{restoreRange();document.execCommand(cmd,false,val);saveRange();updateTb();};
+  editor.addEventListener('input',()=>{
+    state.notes[b.id]=editor.innerHTML;checkPh();clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>{save();const tag=$('#savedTag');if(tag){tag.style.opacity='1';setTimeout(()=>tag.style.opacity='0',1400);}},350);
+  });
+  editor.addEventListener('keyup',saveRange);editor.addEventListener('mouseup',saveRange);
+  tb.addEventListener('mousedown',e=>{const btn=e.target.closest('[data-cmd]');if(!btn)return;e.preventDefault();exec(btn.dataset.cmd);});
+  tb.querySelector('#tb-font').addEventListener('change',e=>{if(e.target.value)exec('fontName',e.target.value);e.target.value='';});
+  tb.querySelector('#tb-size').addEventListener('change',e=>exec('fontSize',e.target.value));
+  tb.querySelector('#tb-color').addEventListener('change',e=>exec('foreColor',e.target.value));
+  tb.querySelector('#tb-hl').addEventListener('change',e=>exec('hiliteColor',e.target.value));
+  tb.querySelector('#tb-block').addEventListener('change',e=>{exec('formatBlock',e.target.value);e.target.value='p';});
+  function updateTb(){
+    ['bold','italic','underline','strikeThrough','insertUnorderedList','insertOrderedList','justifyLeft','justifyCenter','justifyRight'].forEach(cmd=>{
+      const btn=tb.querySelector(`[data-cmd="${cmd}"]`);if(btn)btn.classList.toggle('active',document.queryCommandState(cmd));
+    });
+  }
+  editor.addEventListener('keyup',updateTb);editor.addEventListener('mouseup',updateTb);
+  wrap.appendChild(editor);c.appendChild(wrap);
+}
+
+/* ================================================================
+   FILES
+   ================================================================ */
+function renderFiles(b){
+  const c=$('#content');c.innerHTML='';const wrap=el('div','files-wrap');
+  const files=state.files[b.id]||[];
+  const head=el('div','files-head');
+  const synced=currentUser&&storage;
+  head.innerHTML=`<div class="files-title">${esc(b.name)} — Dosyalar</div><div style="font-size:12.5px;color:var(--ink-faint)">${files.length} dosya${synced?' · bulutla senkronize':''}</div>`;
+  wrap.appendChild(head);
+  const dz=el('div','dropzone');
+  dz.innerHTML=`<div class="dz-ico">⬆</div><div class="dz-main">Dosya sürükle ya da seçmek için tıkla</div><div class="dz-sub">${synced?'Dosyalar Google hesabınla senkronize edilir.':'Dosyalar bu cihazda tutulur. Google ile giriş yapınca senkronize olur.'}</div>`;
+  const inp=el('input');inp.type='file';inp.multiple=true;inp.style.display='none';
+  dz.appendChild(inp);dz.onclick=()=>inp.click();inp.onchange=()=>{handleFiles(b,inp.files);inp.value='';};
+  dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag');});
+  dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+  dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');handleFiles(b,e.dataTransfer.files);});
+  wrap.appendChild(dz);
+  const list=el('div','file-list');
+  if(!files.length)list.appendChild(el('div','files-empty','Henüz dosya yok.'));
+  files.forEach(f=>{
+    const item=el('div','file-item');const isImg=f.type&&f.type.startsWith('image/');
+    const src=f.url||f.data||'';
+    const uploading=!f.url&&!f.data;
+    item.innerHTML=`<div class="file-ico">${isImg&&src?`<img src="${src}" alt="">`:fileGlyph(f.type)}</div>
+      <div class="file-info"><div class="file-name">${esc(f.name)}</div><div class="file-sub">${fmtSize(f.size)}${uploading?' · yükleniyor…':''}</div></div>
+      <div class="file-acts">${src?`<button class="dl" title="İndir">⬇</button>`:''}<button class="del" title="Sil">✕</button></div>`;
+    if(src)item.querySelector('.dl').onclick=()=>{const a=el('a');a.href=src;a.download=f.name;a.target='_blank';a.click();};
+    item.querySelector('.del').onclick=()=>{
+      if(f.storagePath&&storage){storage.ref(f.storagePath).delete().catch(()=>{});}
+      state.files[b.id]=(state.files[b.id]||[]).filter(x=>x.id!==f.id);
+      save();renderBusiness();
+    };
+    list.appendChild(item);
+  });
+  wrap.appendChild(list);
+  c.appendChild(wrap);
+}
+function handleFiles(b,fileList){
+  const arr=Array.from(fileList||[]);if(!arr.length)return;
+  arr.forEach(file=>{
+    const fid=uid();
+    const entry={id:fid,name:file.name,type:file.type||'',size:file.size};
+    (state.files[b.id]||(state.files[b.id]=[])).push(entry);
+    saveLocal();renderBusiness();
+
+    if(storage&&currentUser){
+      // Upload to Firebase Storage
+      const path=`users/${currentUser.uid}/${b.id}/${fid}_${file.name}`;
+      entry.storagePath=path;
+      const ref=storage.ref(path);
+      ref.put(file).then(snap=>snap.ref.getDownloadURL()).then(url=>{
+        entry.url=url;
+        saveLocal();save();renderBusiness();
+      }).catch(()=>{
+        // Fallback: store as base64 locally
+        const reader=new FileReader();
+        reader.onload=()=>{entry.data=reader.result;saveLocal();renderBusiness();};
+        reader.readAsDataURL(file);
+      });
+    }else{
+      // Local mode: store base64
+      const reader=new FileReader();
+      reader.onload=()=>{entry.data=reader.result;saveLocal();renderBusiness();};
+      reader.onerror=()=>{};
+      reader.readAsDataURL(file);
+    }
+  });
+}
+function fileGlyph(t){if(!t)return'❒';if(t.includes('pdf'))return'▤';if(t.includes('zip')||t.includes('rar'))return'◫';if(t.startsWith('video/'))return'▷';if(t.startsWith('audio/'))return'♪';if(t.includes('sheet')||t.includes('excel')||t.includes('csv'))return'▦';if(t.includes('word')||t.includes('document'))return'▥';return'❒';}
+function fmtSize(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(1)+' MB';}
+
+/* ================================================================
+   YENİ İŞ MODALI
+   ================================================================ */
+let _editingBizId=null;
+
+function renderSwatches(){
+  const w=$('#swatches');w.innerHTML='';
+  PALETTE.forEach(col=>{const s=el('button','swatch'+(col===selColor?' sel':''));s.style.background=col;s.onclick=()=>{selColor=col;renderSwatches();};w.appendChild(s);});
+}
+
+function openBizModal(bizId){
+  _editingBizId=bizId||null;
+  if(bizId){
+    const b=biz(bizId);
+    $('#bizModalTitle').textContent='İşi Düzenle';
+    $('#bizModalHint').textContent='İş adını, etiketini ve rengini düzenle.';
+    $('#saveBiz').textContent='Kaydet';
+    $('#bizName').value=b.name;
+    $('#bizTag').value=b.tag||'';
+    selColor=b.color;
+  }else{
+    $('#bizModalTitle').textContent='Yeni iş';
+    $('#bizModalHint').textContent='Çalışma alanına yeni bir iş paneli ekle.';
+    $('#saveBiz').textContent='İş ekle';
+    $('#bizName').value='';
+    $('#bizTag').value='';
+    selColor=PALETTE[0];
+  }
+  renderSwatches();
+  $('#addBizOverlay').classList.add('show');
+  setTimeout(()=>$('#bizName').focus(),50);
+}
+
+$('#openAddBiz').onclick=()=>openBizModal(null);
+$('#cancelBiz').onclick=()=>$('#addBizOverlay').classList.remove('show');
+$('#addBizOverlay').onclick=e=>{if(e.target.id==='addBizOverlay')$('#addBizOverlay').classList.remove('show');};
+$('#saveBiz').onclick=()=>{
+  const name=$('#bizName').value.trim();if(!name)return;
+  const tag=$('#bizTag').value.trim();
+  if(_editingBizId){
+    const b=biz(_editingBizId);
+    if(b){b.name=name;b.tag=tag;b.color=selColor;}
+    save();$('#addBizOverlay').classList.remove('show');render();
+  }else{
+    const id=uid();const icons=['◈','❍','⬡','✦','❒','◆','✺','❖'];
+    state.businesses.push({id,name,tag,color:selColor,icon:icons[state.businesses.length%icons.length]});
+    state.tasks[id]=[];state.notes[id]='';state.events[id]=[];state.files[id]=[];
+    save();$('#addBizOverlay').classList.remove('show');view=id;tab='board';render();
+  }
+};
+
+/* ================================================================
+   MINI CALENDAR
+   ================================================================ */
+function renderMiniCal(container,year,month,opts){
+  opts=opts||{};container.innerHTML='';
+  const wrap=el('div','mc-wrap');
+  const nav=el('div','mc-nav');
+  const prev=el('button','mc-nav-btn','‹');
+  prev.onclick=e=>{e.stopPropagation();const nm=month===0?11:month-1,ny=month===0?year-1:year;opts.onNav&&opts.onNav(ny,nm);};
+  const next=el('button','mc-nav-btn','›');
+  next.onclick=e=>{e.stopPropagation();const nm=month===11?0:month+1,ny=month===11?year+1:year;opts.onNav&&opts.onNav(ny,nm);};
+  nav.appendChild(prev);nav.appendChild(el('div','mc-label',`${MONTHS[month]} ${year}`));nav.appendChild(next);
+  wrap.appendChild(nav);
+  const grid=el('div','mc-grid');
+  DAYS.forEach(d=>grid.appendChild(el('div','mc-day-name',d)));
+  const today=todayStr(),evMap=eventsByDate();
+  const firstDow=new Date(year,month,1).getDay();
+  const startDow=firstDow===0?6:firstDow-1;
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const daysInPrev=new Date(year,month,0).getDate();
+  for(let i=0;i<startDow;i++){const cell=el('div','mc-cell mc-other');cell.appendChild(el('span','mc-num',String(daysInPrev-startDow+1+i)));grid.appendChild(cell);}
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=dateToStr(new Date(year,month,d));
+    const dayEvs=evMap[ds]||[];
+    let cls='mc-cell';if(ds===today)cls+=' mc-today';if(ds===calSelDay)cls+=' mc-sel';
+    const cell=el('div',cls);cell.appendChild(el('span','mc-num',String(d)));
+    if(dayEvs.length){
+      const dots=el('div','mc-dots');
+      dayEvs.slice(0,3).forEach(ev=>{const dot=el('span','mc-dot');dot.style.background=ev.biz.color;dots.appendChild(dot);});
+      cell.appendChild(dots);
+      cell.addEventListener('mouseenter',e=>showMcTooltip(e.currentTarget,dayEvs,ds));
+      cell.addEventListener('mouseleave',hideMcTooltip);
+    }
+    const _ds=ds,_y=year,_m=month;
+    cell.onclick=e=>{e.stopPropagation();if(opts.onDay)opts.onDay(_ds,_y,_m);};
+    grid.appendChild(cell);
+  }
+  const trailing=(startDow+daysInMonth)%7===0?0:7-(startDow+daysInMonth)%7;
+  for(let i=1;i<=trailing;i++){const cell=el('div','mc-cell mc-other');cell.appendChild(el('span','mc-num',String(i)));grid.appendChild(cell);}
+  wrap.appendChild(grid);container.appendChild(wrap);
+}
+function renderSidebarCal(){
+  const container=document.getElementById('sidebarCal');if(!container)return;
+  renderMiniCal(container,scYear,scMonth,{
+    onNav:(y,m)=>{scYear=y;scMonth=m;renderSidebarCal();},
+    onDay:(ds,y,m)=>{calYear=y;calMonth=m;calSelDay=ds;view='calendar';render();},
+  });
+}
+function showMcTooltip(anchor,events,dateStr){
+  hideMcTooltip();
+  const tip=el('div','mc-tooltip');
+  tip.innerHTML=`<div class="mc-tip-date">${fmtDate(dateStr)}</div>`+
+    events.map(ev=>`<div class="mc-tip-event"><span class="mc-tip-dot" style="background:${ev.biz.color}"></span><div><div class="mc-tip-title">${esc(ev.title)}</div>${ev.startTime?`<div class="mc-tip-time">${fmtTime(ev.startTime,ev.endTime)}</div>`:''}</div></div>`).join('');
+  document.body.appendChild(tip);_mcTooltip=tip;
+  const r=anchor.getBoundingClientRect();
+  tip.style.left=Math.max(4,Math.min(r.right+6,window.innerWidth-tip.offsetWidth-10))+'px';
+  tip.style.top=Math.max(4,Math.min(r.top,window.innerHeight-tip.offsetHeight-10))+'px';
+}
+function hideMcTooltip(){if(_mcTooltip){_mcTooltip.remove();_mcTooltip=null;}}
+
+/* ================================================================
+   REMINDERS
+   ================================================================ */
+// Persist reminded keys so they survive page reloads
+const REMINDED_KEY='atolye_reminded_v2';
+function loadReminded(){
+  try{const d=JSON.parse(localStorage.getItem(REMINDED_KEY)||'{}');
+    // prune entries older than 60 days
+    const cutoff=Date.now()-60*24*3600000;
+    Object.keys(d).forEach(k=>{if(d[k]<cutoff)delete d[k];});
+    return d;
+  }catch(e){return {};}
+}
+let _remindedMap=loadReminded();
+function markReminded(key){_remindedMap[key]=Date.now();try{localStorage.setItem(REMINDED_KEY,JSON.stringify(_remindedMap));}catch(e){}}
+function wasReminded(key){return!!_remindedMap[key];}
+
+// Generate upcoming occurrences of an event within next `days` days
+function eventOccurrences(ev,days){
+  const today=new Date();today.setHours(0,0,0,0);
+  const results=[];
+  if(!ev.recurrence){
+    if(ev.date){const d=new Date(ev.date+'T00:00:00');if(d>=today&&(d-today)/86400000<=days)results.push(ev.date);}
+    return results;
+  }
+  for(let i=0;i<=days;i++){
+    const d=new Date(today);d.setDate(d.getDate()+i);
+    const ds=dateToStr(d);
+    const base=ev.date?new Date(ev.date+'T00:00:00'):today;
+    let match=false;
+    if(ev.recurrence==='daily')match=true;
+    else if(ev.recurrence==='weekly')match=d.getDay()===base.getDay();
+    else if(ev.recurrence==='monthly')match=d.getDate()===base.getDate();
+    else if(ev.recurrence==='yearly')match=d.getDate()===base.getDate()&&d.getMonth()===base.getMonth();
+    if(match)results.push(ds);
+  }
+  return results;
+}
+
+function toMinutes(value,unit){
+  if(unit==='minutes')return value;
+  if(unit==='hours')return value*60;
+  if(unit==='days')return value*1440;
+  return value;
+}
+
+function playAlarmSound(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    [[0,.12,880],[.18,.12,880],[.36,.12,1046],[.54,.18,1174]].forEach(([t,dur,freq])=>{
+      const osc=ctx.createOscillator(),g=ctx.createGain();
+      osc.connect(g);g.connect(ctx.destination);
+      osc.type='sine';osc.frequency.value=freq;
+      g.gain.setValueAtTime(0,.0001);
+      g.gain.linearRampToValueAtTime(.45,ctx.currentTime+t+.01);
+      g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+dur);
+      osc.start(ctx.currentTime+t);osc.stop(ctx.currentTime+t+dur+.05);
+    });
+  }catch(e){}
+}
+
+function initReminders(){
+  if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+  checkReminders();
+  setInterval(checkReminders,60000);
+}
+
+function checkReminders(){
+  const now=new Date();
+  allEvents().forEach(ev=>{
+    const reminders=ev.reminders&&ev.reminders.length?ev.reminders:[{value:15,unit:'minutes'},{value:5,unit:'minutes'}];
+    const occurrences=eventOccurrences(ev,90);
+    occurrences.forEach(occDate=>{
+      reminders.forEach(rem=>{
+        const triggerMs=computeTriggerMs(occDate,ev.startTime,rem);
+        if(!triggerMs)return;
+        const diffMs=triggerMs-now.getTime();
+        const key=`${ev.id}_${rem.value}_${rem.unit}_${occDate}`;
+        // Fire if within 1-minute window and not yet reminded
+        if(diffMs>=0&&diffMs<60000&&!wasReminded(key)){
+          markReminded(key);
+          fireReminder(ev,rem,occDate);
+        }
+        // Day-based: fire anytime today if trigger date is today
+        if(rem.unit==='days'||rem.unit==='hours'){
+          const trigDate=new Date(triggerMs);
+          const todayStart=new Date();todayStart.setHours(0,0,0,0);
+          const todayEnd=new Date();todayEnd.setHours(23,59,59,999);
+          if(trigDate>=todayStart&&trigDate<=todayEnd&&!wasReminded(key)){
+            markReminded(key);
+            fireReminder(ev,rem,occDate);
+          }
+        }
+      });
+    });
+  });
+}
+
+function computeTriggerMs(occDate,startTime,rem){
+  const totalMins=toMinutes(rem.value,rem.unit);
+  let baseMs;
+  if(startTime){
+    const[h,m]=startTime.split(':').map(Number);
+    baseMs=new Date(occDate+'T00:00:00').getTime()+h*3600000+m*60000;
+  }else{
+    baseMs=new Date(occDate+'T09:00:00').getTime(); // default 09:00 for day-reminders
+  }
+  return baseMs-totalMins*60000;
+}
+
+function fireReminder(ev,rem,occDate){
+  const unitLabel={minutes:'dakika',hours:'saat',days:'gün'}[rem.unit]||'';
+  const label=`${rem.value} ${unitLabel} önce · ${fmtDate(occDate)}`;
+  if('Notification' in window&&Notification.permission==='granted')
+    new Notification(`🔔 ${ev.title}`,{body:`${label}\n${ev.biz?ev.biz.name:''}`});
+  playAlarmSound();
+  showReminderBanner(ev,label);
+}
+
+function showReminderBanner(ev,label){
+  const c=document.getElementById('reminderBannerContainer');if(!c)return;
+  const b=el('div','reminder-banner');
+  b.innerHTML=`<div class="reminder-banner-head"><div class="reminder-banner-title">🔔 Hatırlatıcı</div><button class="reminder-banner-close">✕</button></div>
+    <div class="reminder-banner-body">${esc(ev.title)}</div>
+    <div class="reminder-banner-meta">${label}${ev.biz?` · <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${ev.biz.color};vertical-align:middle;margin:0 2px"></span>${esc(ev.biz.name)}`:''}</div>`;
+  b.querySelector('.reminder-banner-close').onclick=()=>b.remove();
+  c.appendChild(b);setTimeout(()=>{if(b.parentNode)b.remove();},12000);
+}
+
+/* ================================================================
+   MERGE DIALOG
+   ================================================================ */
+function showMergeDialog(remoteState,uid){
+  const localBizCount=state.businesses.length;
+  const remoteBizCount=remoteState.businesses.length;
+  document.getElementById('mergeLocalDesc').textContent=`${localBizCount} iş, bu cihazda kayıtlı`;
+  document.getElementById('mergeCloudDesc').textContent=`${remoteBizCount} iş, Google hesabında kayıtlı`;
+  document.getElementById('mergeOverlay').classList.add('show');
+
+  document.getElementById('mergeKeepLocal').onclick=()=>{
+    document.getElementById('mergeOverlay').classList.remove('show');
+    const cloud={...state,files:stripFileData(state.files)};
+    _lastPush=JSON.stringify(cloud);
+    db.ref('users/'+uid).set(cloud)
+      .then(()=>setSyncStatus('synced','Senkronize'))
+      .catch(()=>setSyncStatus('error','Sync hatası'));
+  };
+
+  document.getElementById('mergeUseCloud').onclick=()=>{
+    document.getElementById('mergeOverlay').classList.remove('show');
+    state=migrate({...remoteState,files:mergeFileMaps(state.files,remoteState.files||{})});
+    saveLocal();
+    setSyncStatus('synced','Senkronize');
+    render();
+  };
+}
+
+/* Connect-to-cloud button (local mode) */
+document.getElementById('btnConnect').onclick=async()=>{
+  if(!auth||!_isHttp){
+    alert('Google bağlantısı için uygulamanın http:// üzerinden açılması gerekiyor.');
+    return;
+  }
+  try{
+    await auth.signInWithPopup(googleProvider);
+  }catch(e){
+    if(e.code==='auth/popup-blocked'||e.code==='auth/popup-closed-by-user'){
+      auth.signInWithRedirect(googleProvider);
+    }
+  }
+};
+
+/* ================================================================
+   SIDEBAR TOGGLE
+   ================================================================ */
+function toggleSidebar(){
+  const sidebar=document.getElementById('sidebar');
+  const open=sidebar.style.display!=='none';
+  if(open){
+    sidebar.style.display='none';
+  }else{
+    sidebar.style.display='flex';
+    if(window.innerWidth<=900){
+      const close=e=>{if(!sidebar.contains(e.target)&&e.target.id!=='topbarMenuBtn'){sidebar.style.display='none';document.removeEventListener('click',close);}};
+      setTimeout(()=>document.addEventListener('click',close),100);
+    }
+  }
+}
+
+/* Tab & nav listeners */
+document.querySelectorAll('.tab').forEach(t=>{t.onclick=()=>{tab=t.dataset.tab;renderBusiness();};});
+$('#navDash').onclick=()=>{view='dashboard';render();};
+$('#navCal').onclick=()=>{view='calendar';render();};
+
+/* ================================================================
+   AI ASSISTANT
+   ================================================================ */
+// AI assistant is intentionally omitted from this public build --
+// see README.
+let _aiHistory=[];
+
+function buildAIContext(){
+  const today=todayStr();
+  const ctx={
+    bugun:today,
+    isler:state.businesses.map(b=>{
+      const tasks=tasksOf(b.id);
+      return {
+        ad:b.name,
+        acik:tasks.filter(t=>t.status!=='done').length,
+        tamamlanan:tasks.filter(t=>t.status==='done').length,
+        geciken:tasks.filter(t=>t.status!=='done'&&t.dueDate&&t.dueDate<today).length,
+        gorevler:tasks.map(t=>({metin:t.text,durum:t.status,oncelik:t.priority||'mid',son_tarih:t.dueDate||null})),
+        etkinlikler:(state.events[b.id]||[]).filter(e=>e.date>=today).slice(0,6).map(e=>({baslik:e.title,tarih:e.date,saat:e.startTime||''})),
+        notlar:(state.notes[b.id]||'').replace(/<[^>]*>/g,'').trim().slice(0,500)||null
+      };
+    }),
+    genel_etkinlikler:(state.events['__general']||[]).filter(e=>e.date>=today).slice(0,8).map(e=>({baslik:e.title,tarih:e.date}))
+  };
+  return JSON.stringify(ctx,null,2);
+}
+
+const AI_SYSTEM=`Sen Atölye iş takip uygulamasının AI asistanısın. Türkçe konuş, kısa ve net cevaplar ver. Markdown kullanabilirsin (**bold**, tire listesi).
+
+Kullanıcı senden uygulamada bir şey yapmanı açıkça isterse (ekle, sil, oluştur, değiştir vb.) yanıtının SONUNA tek bir JSON bloğu ekle. Selamlama, teşekkür, soru sorma veya bilgi isteme gibi mesajlarda KESİNLİKLE JSON üretme. Başka hiçbir yerde JSON kullanma.
+
+Kullanılabilir eylemler:
+- create_business: {"action":"create_business","name":"Ad","color":"#hexrenk"}
+- delete_business: {"action":"delete_business","bizName":"Ad"}
+- rename_business: {"action":"rename_business","bizName":"Eski","newName":"Yeni"}
+- change_business_color: {"action":"change_business_color","bizName":"Ad","color":"#hexrenk"}
+- set_notes: {"action":"set_notes","bizName":"Ad","notes":"İçerik","append":false}
+- create_tasks: {"action":"create_tasks","bizName":"Ad","tasks":[{"text":"Görev","priority":"high|mid|low"}]}
+- delete_task: {"action":"delete_task","bizName":"Ad","taskText":"Görev adı"}
+- update_task: {"action":"update_task","bizName":"Ad","taskText":"Görev adı","status":"todo|doing|done","priority":"high|mid|low","newText":"Yeni ad"}
+- create_events: {"action":"create_events","events":[{"title":"Ad","date":"YYYY-MM-DD","startTime":"HH:MM","endTime":"HH:MM","bizName":"Ad veya null"}]}
+- delete_event: {"action":"delete_event","eventTitle":"Ad","date":"YYYY-MM-DD veya null"}
+- update_event: {"action":"update_event","eventTitle":"Ad","date":"Tarih veya null","newTitle":"Yeni ad","newDate":"YYYY-MM-DD","newStartTime":"HH:MM","newEndTime":"HH:MM"}
+
+Birden fazla eylemi tek blokta dizi olarak ver: [{"action":...},{...}]
+Tarih belirtilmezse bugünkü tarihi kullan. bizName null ise genel kategoriye eklenir.
+Renk önerirken güzel hex renkleri seç.
+
+Güncel uygulama durumu:
+`;
+
+async function callAI(userMsg){
+  throw new Error('AI asistanı bu genel (public) sürümde yer almıyor.');
+}
+
+function fmtAI(text){
+  const clean=text
+    .replace(/```(?:json)?[\s\S]*?```/g,'')
+    .replace(/\n*[\[{][\s\S]*?"action"[\s\S]*$/,'')
+    .trim();
+  return clean
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/^[-•]\s(.+)/gm,'<li>$1</li>')
+    .replace(/(<li>[\s\S]*<\/li>)/m,s=>'<ul>'+s+'</ul>')
+    .replace(/\n{2,}/g,'<br><br>')
+    .replace(/\n/g,'<br>');
+}
+
+function extractActions(text){
+  // Try fenced code block
+  const fenced=text.match(/```(?:json)?([\s\S]*?)```/);
+  if(fenced){try{const j=JSON.parse(fenced[1].trim());return Array.isArray(j)?j:(j.action?[j]:null);}catch{}}
+  // Try raw JSON array
+  const raw=text.match(/(\[[\s\S]*?\])\s*$/);
+  if(raw){try{const j=JSON.parse(raw[1]);if(Array.isArray(j)&&j[0]?.action)return j;}catch{}}
+  // Try multiple bare JSON objects (e.g. {...}\n{...})
+  const multiRe=/\{[^{}]*(?:\{[^{}]*\}[^{}]*)?"action"[^{}]*(?:\{[^{}]*\}[^{}]*)?\}/g;
+  const multiMatches=[...text.matchAll(multiRe)];
+  if(multiMatches.length>1){
+    const actions=[];
+    for(const m of multiMatches){try{const j=JSON.parse(m[0]);if(j.action)actions.push(j);}catch{}}
+    if(actions.length>0)return actions;
+  }
+  // Try single raw JSON object
+  const obj=text.match(/(\{[\s\S]*?"action"[\s\S]*?\})\s*$/);
+  if(obj){try{const j=JSON.parse(obj[1]);if(j.action)return[j];}catch{}}
+  return null;
+}
+
+function findBiz(name){
+  if(!name||name==='null')return null;
+  return state.businesses.find(b=>b.name.toLowerCase().includes(name.toLowerCase()));
+}
+function findTask(bizId,text){
+  return(state.tasks[bizId]||[]).find(t=>t.text.toLowerCase().includes(text.toLowerCase()));
+}
+function findEvent(title,date){
+  const keys=[...state.businesses.map(b=>b.id),'__general'];
+  for(const k of keys){
+    const ev=(state.events[k]||[]).find(e=>e.title.toLowerCase().includes(title.toLowerCase())&&(!date||e.date===date));
+    if(ev)return{ev,bizId:k};
+  }
+  return null;
+}
+
+function applyAction(a){
+  switch(a.action){
+    case 'create_business':{
+      const color=a.color||PALETTE[state.businesses.length%PALETTE.length];
+      const b={id:uid(),name:a.name,color};
+      state.businesses.push(b);
+      state.tasks[b.id]=[];state.notes[b.id]='';state.events[b.id]=[];state.files[b.id]=[];
+      return `"${a.name}" işi oluşturuldu`;
+    }
+    case 'delete_business':{
+      const b=findBiz(a.bizName);if(!b)return`"${a.bizName}" bulunamadı`;
+      state.businesses=state.businesses.filter(x=>x.id!==b.id);
+      delete state.tasks[b.id];delete state.notes[b.id];delete state.events[b.id];delete state.files[b.id];
+      if(view===b.id)view='dashboard';
+      return`"${b.name}" işi silindi`;
+    }
+    case 'rename_business':{
+      const b=findBiz(a.bizName);if(!b)return`"${a.bizName}" bulunamadı`;
+      const old=b.name;b.name=a.newName;return`"${old}" → "${a.newName}"`;
+    }
+    case 'change_business_color':{
+      const b=findBiz(a.bizName);if(!b)return`"${a.bizName}" bulunamadı`;
+      b.color=a.color;return`"${b.name}" rengi değiştirildi`;
+    }
+    case 'set_notes':{
+      const b=findBiz(a.bizName);if(!b)return`"${a.bizName}" bulunamadı`;
+      state.notes[b.id]=a.append?(state.notes[b.id]||'')+'\n'+a.notes:a.notes;
+      return`"${b.name}" notları güncellendi`;
+    }
+    case 'create_tasks':{
+      const b=findBiz(a.bizName)||(state.businesses.length===1?state.businesses[0]:null);
+      if(!b)return'Hangi işe ekleyeceğini belirt';
+      if(!state.tasks[b.id])state.tasks[b.id]=[];
+      (a.tasks||[]).forEach(t=>state.tasks[b.id].push({id:uid(),text:t.text,status:'todo',priority:t.priority||'mid',createdAt:Date.now()}));
+      return`${(a.tasks||[]).length} görev "${b.name}" işine eklendi`;
+    }
+    case 'delete_task':{
+      const b=findBiz(a.bizName);if(!b)return`"${a.bizName}" bulunamadı`;
+      const t=findTask(b.id,a.taskText);if(!t)return`"${a.taskText}" görevi bulunamadı`;
+      state.tasks[b.id]=state.tasks[b.id].filter(x=>x.id!==t.id);
+      return`"${t.text}" görevi silindi`;
+    }
+    case 'update_task':{
+      const b=findBiz(a.bizName);if(!b)return`"${a.bizName}" bulunamadı`;
+      const t=findTask(b.id,a.taskText);if(!t)return`"${a.taskText}" görevi bulunamadı`;
+      if(a.status)t.status=a.status;if(a.priority)t.priority=a.priority;if(a.newText)t.text=a.newText;
+      return`"${t.text}" görevi güncellendi`;
+    }
+    case 'create_events':{
+      (a.events||[]).forEach(ev=>{
+        let bizId='__general';
+        const b=findBiz(ev.bizName);if(b)bizId=b.id;
+        if(!state.events[bizId])state.events[bizId]=[];
+        state.events[bizId].push({id:uid(),title:ev.title,date:ev.date||todayStr(),startTime:ev.startTime||'',endTime:ev.endTime||'',reminders:[],recurrence:''});
+      });
+      return`${(a.events||[]).length} etkinlik eklendi`;
+    }
+    case 'delete_event':{
+      const f=findEvent(a.eventTitle,a.date||null);if(!f)return`"${a.eventTitle}" etkinliği bulunamadı`;
+      state.events[f.bizId]=state.events[f.bizId].filter(e=>e.id!==f.ev.id);
+      return`"${f.ev.title}" etkinliği silindi`;
+    }
+    case 'update_event':{
+      const f=findEvent(a.eventTitle,a.date||null);if(!f)return`"${a.eventTitle}" etkinliği bulunamadı`;
+      const ev=f.ev;
+      if(a.newTitle)ev.title=a.newTitle;if(a.newDate)ev.date=a.newDate;
+      if(a.newStartTime!==undefined)ev.startTime=a.newStartTime;if(a.newEndTime!==undefined)ev.endTime=a.newEndTime;
+      return`"${ev.title}" etkinliği güncellendi`;
+    }
+    default:return null;
+  }
+}
+
+function applyActions(actions,btn){
+  const results=actions.map(a=>{try{return applyAction(a);}catch(e){return'Hata: '+e.message;}}).filter(Boolean);
+  save();render();
+  btn.textContent='✓ Uygulandı';btn.disabled=true;btn.style.opacity='.6';
+  if(results.length)addAIMsg('ai',results.map(r=>'• '+r).join('<br>'),null);
+}
+
+function addAIMsg(role,content,raw){
+  const msgs=document.getElementById('aiMessages');
+  const div=document.createElement('div');
+  div.className='ai-msg '+role;
+  if(role==='loading')div.textContent='✦ düşünüyor…';
+  else div.innerHTML=content;
+  if(role==='ai'&&raw){
+    const actions=extractActions(raw);
+    if(actions?.length){
+      const btn=document.createElement('button');btn.className='ai-task-btn';
+      const label=actions.map(a=>a.action).join(', ');
+      btn.innerHTML=`✦ Uygula (${actions.length} değişiklik)`;
+      btn.onclick=()=>applyActions(actions,btn);
+      div.appendChild(btn);
+    }
+  }
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  return div;
+}
+
+async function sendAI(prompt){
+  const btn=document.getElementById('aiSend');btn.disabled=true;
+  const loader=addAIMsg('loading','','');
+  try{
+    const text=await callAI(prompt);
+    loader.remove();
+    addAIMsg('ai',fmtAI(text),text);
+  }catch(e){
+    loader.remove();
+    addAIMsg('ai','<span style="color:var(--danger)">Hata: '+esc(e.message)+'</span>',null);
+  }finally{btn.disabled=false;}
+}
+
+async function summarizeNotes(bizId){
+  const biz=state.businesses.find(b=>b.id===bizId);if(!biz)return;
+  const raw=(state.notes[bizId]||'').replace(/<[^>]*>/g,'').trim();
+  if(!raw){addAIMsg('ai','Not alanı boş, özetleyecek bir şey yok.',null);document.getElementById('aiPanel').classList.add('open');return;}
+  document.getElementById('aiPanel').classList.add('open');
+  _aiHistory=[];
+  addAIMsg('user',`✦ "${esc(biz.name)}" notlarını özetle`,null);
+  await sendAI(`"${biz.name}" işine ait şu notları özetle. Önemli noktaları, aksiyon itemlerini ve kilit bilgileri çıkar:\n\n${raw.slice(0,2000)}`);
+}
+
+const AI_PROMPTS={
+  briefing:'Bugünkü durumu özetle: hangi işlerde ne kadar açık görev var, bugün/bu hafta etkinlik var mı, geciken şey var mı? Net ve kısa bir günlük brifing ver.',
+  priority:'Tüm işlerdeki açık görevleri analiz et ve öncelik sırasına koy. Hangi görevler en kritik ve neden? Madde listesi olarak ver.',
+  week:'Bu hafta ve yakın takvimi analiz et. Yoğun günler var mı? Ne kadar açık görev, kaç etkinlik var? Genel tablo nasıl?',
+  overdue:'Geciken görevleri listele. Her biri için kısa bir aksiyon önerisi ver.',
+  risk:'Hangi işlerde risk var? Uzun süredir tamamlanmayan görevler, yüksek gecikme sayısı, aşırı yoğun takvim. Her iş için risk değerlendirmesi yap.',
+  health:'Her iş için sağlık skoru ver (0-10). Görev tamamlama oranı, gecikme sayısı ve etkinlik yoğunluğuna göre değerlendir. Kısa yorumla birlikte.'
+};
+
+document.getElementById('aiFab').onclick=()=>document.getElementById('aiPanel').classList.toggle('open');
+document.getElementById('aiClose').onclick=()=>document.getElementById('aiPanel').classList.remove('open');
+document.getElementById('aiChips').addEventListener('click',e=>{
+  const chip=e.target.closest('[data-action]');if(!chip)return;
+  const prompt=AI_PROMPTS[chip.dataset.action];if(!prompt)return;
+  _aiHistory=[];
+  addAIMsg('user',chip.textContent,null);
+  sendAI(prompt);
+});
+document.getElementById('aiSend').onclick=()=>{
+  const inp=document.getElementById('aiInput');
+  const msg=inp.value.trim();if(!msg)return;
+  inp.value='';inp.style.height='';
+  addAIMsg('user',esc(msg),null);
+  sendAI(msg);
+};
+document.getElementById('aiInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('aiSend').click();}
+});
+document.getElementById('aiInput').addEventListener('input',function(){
+  this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px';
+});
+
+// Voice recognition
+(function(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const micBtn=document.getElementById('aiMic');
+  if(!SR){micBtn.style.display='none';return;}
+  const sr=new SR();
+  sr.lang='tr-TR';
+  sr.continuous=false;
+  sr.interimResults=false;
+  let active=false;
+
+  function getLastApplyBtn(){
+    const btns=[...document.querySelectorAll('.ai-task-btn')];
+    for(let i=btns.length-1;i>=0;i--){
+      if(!btns[i].disabled)return btns[i];
+    }
+    return null;
+  }
+
+  sr.onresult=e=>{
+    const text=e.results[0][0].transcript.trim();
+    const normalized=text.toLowerCase().replace(/[.!?,]/g,'').trim();
+    // "uygula" komutu → son bekleyen butona bas
+    if(normalized==='uygula'||normalized==='uygulamak'||normalized==='uygula bunu'||normalized==='tamam uygula'||normalized==='evet uygula'){
+      const btn=getLastApplyBtn();
+      if(btn){btn.click();return;}
+    }
+    // Normal sesli mesaj → gönder
+    const inp=document.getElementById('aiInput');
+    inp.value=text;
+    inp.style.height='auto';
+    inp.style.height=Math.min(inp.scrollHeight,120)+'px';
+    inp.value='';inp.style.height='';
+    addAIMsg('user',esc(text),null);
+    sendAI(text);
+  };
+  sr.onerror=e=>{
+    if(e.error==='no-speech'&&active){try{sr.start();}catch{}return;}
+    micBtn.classList.remove('recording');active=false;
+  };
+  sr.onend=()=>{
+    if(active){try{sr.start();}catch{}return;}
+    micBtn.classList.remove('recording');
+  };
+
+  micBtn.onclick=()=>{
+    if(active){
+      active=false;
+      micBtn.classList.remove('recording');
+      sr.stop();
+      return;
+    }
+    active=true;
+    micBtn.classList.add('recording');
+    try{sr.start();}catch{}
+  };
+})();
+
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}
+
+</script>
+</body>
+</html>
